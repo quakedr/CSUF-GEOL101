@@ -1,0 +1,30 @@
+# CSUF GEOL 101 interactives
+
+Practice tools for GEOL 101 (Physical Geology), California State University, Fullerton.
+
+## Tools
+
+| Tool | Folder | What students do |
+| --- | --- | --- |
+| Build a geological history | `history-builder/` | Build a cross-section one event at a time, rebuild a target, build named terms (unconformities, inclusions, cross-cutting), and put a finished history in order with a reason for each event. |
+
+Student link (after GitHub Pages is on): `https://quakedr.github.io/CSUF-GEOL101/history-builder/`
+
+Reviewers: add `#unlock-all` to the end of the link to open every part without playing through.
+
+## How the history builder is organized
+
+- `history-builder/index.html`: the page students see (layout, buttons, drawing).
+- `history-builder/engine.js`: the geology shared by every level: how each event changes the cross-section, the rules, the wording and the checks.
+- `history-builder/level1.js`: Level 1 data: the 5-event cap, the "Make this" targets, the "Put it in order" cases and the "Build the term" list. New levels get their own file.
+- `history-builder/tests/run-tests.js`: run `node history-builder/tests/run-tests.js` after every change. It checks that every built-in case follows the rules and has exactly one correct order, that each term check works, and that 300 random builds run without errors.
+
+## Level 1 design decisions
+
+- Every build starts on gneiss (step 0), already uplifted and eroded. It does not count toward the 5 events.
+- Events: deposit (sand, mud, lime mud and shells, gravel), lava flow (volcano with a feeder pipe), ash fall, dike, pluton, tilt, fold, fault (random normal or reverse), erode (depth chosen with a slider).
+- Built-in cases must be unambiguous: every intrusion touches the unit formed just before it and the first layer laid on top of it.
+- Tilting or folding can't be the last event. If one hasn't been eroded before the last event, the last event must be Erode.
+- Unlocks: 2 builds open "Make this"; one rebuilt target opens "Build the term"; 4 of 7 terms open "Put it in order". Replay in "Put it in order" stays locked until the order and every reason are correct.
+
+Practice only: nothing is graded or sent anywhere. Progress is saved only in the student's browser.

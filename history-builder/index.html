@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<!--
+  Build a geological history · GEOL 101 (CSUF) · M6 Geological Time · supplementary practice (ungraded; nothing is sent anywhere)
+  v0.4 (Dec 10, 2026) Level 1 is a 5-event warm-up everywhere. New events: fault (random normal/reverse), fold (random anticline/syncline),
+       lava flow (volcano with feeder pipe; bakes the rock beneath), ash fall (tuff). Dikes have baked zones. A pluton as the first event
+       stays deep in the unnamed base rock (then only Erode or Dike); later plutons are smaller, stop below the surface and hold inclusions.
+       Unnamed base rock labeled on the figure. New part 3 "Build the term" (7 terms). New 5-event cases, all passing the clarity rule.
+  v0.9.2 No limits after a starting pluton (the gneiss is already at the surface); the starting pluton holds pieces of gneiss.
+  v0.9.1 Tilt/fold can't be the last event; if one is event 4, event 5 must be Erode. Build the term accepts a term shown at any step, so extra steps after it don't matter.
+  v0.9 Erode opens a depth slider with a live preview (default: shallow). Built-in cases keep their fixed depths.
+  v0.8.1 Layers can be laid down over a dike or a later pluton without eroding first (both stop below the surface).
+  v0.8 Every erosion surface keeps its valley; later layers, ash and lava fill or drape it.
+  v0.7.1 Ash flakes fall downward.
+  v0.7 (Dec 10, 2026) Baked zones around plutons and along the whole feeder pipe; ash fall drapes as fine falling ash (no volcano);
+       event counter; tap a principle chip in the story for its definition.
+  v0.6 (Dec 10, 2026) Gneiss basement is always step 0 (already uplifted and eroded; outside the 5-event count). Unnamed base rock removed.
+       After a starting pluton, a volcano may erupt (its feeder pipe cuts the pluton). Cases rebuilt on gneiss.
+  v0.5 (Dec 10, 2026) Erosion after tilting, folding or faulting cuts flat; when erosion is the last event, a small valley marks today's land surface.
+  v0.3 Clarity rule; Replay locked in "Put it in order" until solved.  v0.2 Pebbles spread sideways.  v0.1 Level 1.
+  Preview everything: add #unlock-all to the link.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a geological history</title>
+<meta name="claude:search" content="An interactive geology practice tool where students build a cross-section one event at a time (deposit sediment, intrude magma, erupt lava or ash, tilt, fold, fault, erode) and watch it form, with each step written as a sentence and the clue it leaves. A rebuild challenge, a build-the-term vocabulary round and an ordering round ask for the reason behind each event.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm field notebook · IDEA a road-cut drawn layer by layer · PICTURE the live cross-section · COLOUR CSUF blue UI, rock colours with patterns · TYPE Public Sans · LAYOUT tablet landscape and up */
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f7,#14181d);--card:light-dark(#fff,#1e242b);--ink:light-dark(#13202d,#e7ecf2);--mut:light-dark(#4d5a68,#a8b2be);--line:light-dark(#d2d8e0,#38414c);
+ --navy:#00274C;--head:light-dark(#00274C,#cfe0f5);--blue:#0072B2;--green:#007a5a;--verm:#D55E00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(12px,1.8vw,24px) max(2.5vw,14px)}
+h1{font-size:clamp(30px,3.4vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800;color:var(--head)}
+h3{font-size:18px;margin:0 0 8px;color:var(--head)}p{margin:0 0 8px;max-width:78ch}.mut{color:var(--mut);font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="m-build">
+<header class="band" style="padding-bottom:4px">
+<h1>Build a geological history</h1>
+<p>Every cross-section is the last frame of a story. Choose events one at a time and watch the rocks form, bend, break and wear away. Each step is written out with the clue it leaves behind, the way you would explain it on an exam.</p>
+<div class="mut">Level 1 warm-up · 5 events · practice only, not graded · works best on a tablet or computer</div>
+</header>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 16px "Public Sans",sans-serif;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] button.pri,:root[data-theme=dark] button[aria-pressed=true]{background:#2c5d97;border-color:#2c5d97}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri,:root:not([data-theme=light]) button[aria-pressed=true]{background:#2c5d97;border-color:#2c5d97}}
+button[aria-disabled=true]{opacity:.5}
+.lock{font-size:14px;color:var(--mut);border:1px dashed var(--line);border-radius:10px;padding:6px 10px}
+</style>
+<nav class="band" style="padding-top:4px;padding-bottom:4px" aria-label="Parts of Level 1">
+ <div class="tabs" id="tabs">
+  <button data-mode="build" aria-pressed="true">1 · Build</button>
+  <button data-mode="chal" aria-pressed="false">2 · Make this</button>
+  <button data-mode="words" aria-pressed="false">3 · Build the term</button>
+  <button data-mode="order" aria-pressed="false">4 · Put it in order</button>
+  <span class="lock">Level 2 (coming)</span>
+ </div>
+ <div class="mut" id="prog" aria-live="polite" style="margin-top:6px"></div>
+</nav>
+
+<style>
+.stage{display:grid;gap:14px;align-items:start}
+.m-build .stage,.m-words .stage{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"cv ctl" "side side"}
+.m-chal .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"cv cv" "ctl side"}
+.m-order .stage{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"cv ctl" "side ctl"}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"cv" "ctl" "side"!important}}
+#cvArea{grid-area:cv}#ctl{grid-area:ctl}#side{grid-area:side}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.cvs{display:grid;gap:12px}.m-chal .cvs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+canvas.xs{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1px solid var(--line);background:#dcebf5}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mut);margin-top:8px}
+.key i{display:inline-block;width:22px;height:4px;vertical-align:4px;margin-right:6px}
+.tl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.tl input[type=range]{flex:1 1 180px;accent-color:var(--navy);min-height:36px}
+.tl label{font-size:15px;display:flex;gap:6px;align-items:center}
+</style>
+<main class="band stage" style="padding-top:8px">
+ <section id="cvArea" class="pane" aria-label="Cross-section">
+  <div class="cvs">
+   <div id="tgtWrap" hidden><h3>Target: rebuild this</h3><canvas class="xs" id="cvT" role="img" aria-label="Target cross-section"></canvas></div>
+   <div><h3 id="myTitle">Your cross-section</h3><canvas class="xs" id="cvM" role="img" aria-label="Your cross-section"></canvas></div>
+  </div>
+  <div class="key"><span><i style="background:#1e2228"></i>Contact between rocks</span><span><i style="background:#D55E00;height:5px"></i>Erosion surface (once buried, an unconformity)</span><span><i style="background:#111;height:3px"></i>Fault</span><span><i style="background:#8a4a32;height:6px;opacity:.7"></i>Baked zone</span><span>Letters name the rock units</span></div>
+  <div class="tl" id="tl">
+   <button id="play">Replay the story</button>
+   <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Step through the story">
+   <span class="mut" id="scrubLab" style="font-size:15px">Step 0 of 0</span>
+   <span class="mut" id="replayNote" style="font-size:15px" hidden>Replay unlocks when your order and reasons are all correct.</span>
+   <label><input type="checkbox" id="uncOn" checked> Show erosion surfaces in color</label>
+  </div>
+ </section>
+
+<style>
+.grp{margin-bottom:12px}.grp h3{font-size:16px;margin-bottom:6px}
+.btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ev{display:flex;gap:10px;align-items:center;text-align:left;font-weight:600;line-height:1.2;padding:8px 10px}
+.ev small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
+.sw{flex:none;width:30px;height:30px;border-radius:6px;border:1px solid #0006;background-size:cover}
+.icon{flex:none;width:30px;height:30px;display:grid;place-items:center;font-size:19px;border-radius:6px;background:light-dark(#e9eef4,#2a323c)}
+.msg{border-radius:10px;padding:10px 12px;border:2px solid var(--line);font-size:16px;margin-bottom:10px}
+.msg:empty{display:none}.msg.no{border:2px dashed var(--verm);background:light-dark(#fff4ec,#33241a)}
+.msg.ok{border-color:var(--green);background:light-dark(#e8f6f0,#16302a)}.msg.tip{border-color:var(--blue);background:light-dark(#eaf3fa,#16283a)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.counter{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:10px}.counter i{width:22px;height:22px;border-radius:50%;border:2px solid var(--navy);display:inline-block}.counter i.on{background:var(--navy)}:root[data-theme=dark] .counter i{border-color:#8fb4e0}:root[data-theme=dark] .counter i.on{background:#8fb4e0}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .counter i{border-color:#8fb4e0}:root:not([data-theme=light]) .counter i.on{background:#8fb4e0}}
+.task{border:2px solid var(--navy);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.task .big{font-size:20px;font-weight:800;color:var(--head);line-height:1.25}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dots button{min-height:36px;padding:2px 10px;font-size:14px}
+.dots button.done{border-color:var(--green)}.dots button.done::before{content:"✓ ";color:var(--green)}
+</style>
+ <section id="ctl" class="pane" aria-label="Events">
+  <div class="task" id="taskBox" hidden></div>
+  <div id="counter" class="counter" aria-live="polite"></div>
+  <div class="msg tip" id="msg" aria-live="polite"></div>
+  <div class="task" id="erodeBox" hidden><div class="big" style="font-size:18px">How much should erosion wear away?</div>
+   <p class="mut" style="margin:4px 0 8px">Drag the slider and watch the cross-section. A shallow cut keeps more of the story; a deep cut can uncover rocks that were buried.</p>
+   <div style="display:flex;align-items:center;gap:10px"><span class="mut">A little</span><input type="range" id="eDepth" min="0" max="20" step="0.5" value="2" style="flex:1;accent-color:var(--navy);min-height:40px" aria-label="How much erosion wears away"><span class="mut">A lot</span></div>
+   <div class="acts"><button class="pri" id="eGo">Erode this much</button><button id="eCancel">Cancel</button></div></div>
+  <div id="evPanel">
+   <div class="grp" id="gStart"><h3>Step 0 is done for you</h3><p class="mut" style="margin-bottom:8px">Your story starts on gneiss, a metamorphic rock that formed deep underground and was later uplifted and worn down by erosion. You add 5 events of your own. You can begin with a pluton deep in the gneiss:</p><div class="btns">
+    <button class="ev" data-t="plut"><span class="sw" data-sw="7"></span><span>Pluton deep in the gneiss<small>rock name: granite</small></span></button>
+   </div></div>
+   <div class="grp"><h3>Deposit sediment</h3><div class="btns">
+    <button class="ev" data-t="dep" data-r="2"><span class="sw" data-sw="2"></span><span>Sand<small>becomes sandstone</small></span></button>
+    <button class="ev" data-t="dep" data-r="3"><span class="sw" data-sw="3"></span><span>Mud<small>becomes shale</small></span></button>
+    <button class="ev" data-t="dep" data-r="4"><span class="sw" data-sw="4"></span><span>Lime mud and shells<small>becomes limestone</small></span></button>
+    <button class="ev" data-t="dep" data-r="5"><span class="sw" data-sw="5"></span><span>Gravel<small>becomes conglomerate</small></span></button>
+   </div></div>
+   <div class="grp"><h3>Volcano erupts</h3><div class="btns">
+    <button class="ev" data-t="lava"><span class="sw" data-sw="9"></span><span>Lava flow<small>rock name: basalt</small></span></button>
+    <button class="ev" data-t="ash"><span class="sw" data-sw="10"></span><span>Ash fall<small>rock name: tuff</small></span></button>
+   </div></div>
+   <div class="grp"><h3>Magma intrudes</h3><div class="btns">
+    <button class="ev" data-t="dike"><span class="sw" data-sw="8"></span><span>Dike (a thin sheet)<small>rock name: basalt</small></span></button>
+    <button class="ev" data-t="plut"><span class="sw" data-sw="7"></span><span>Pluton (a large body)<small>rock name: granite</small></span></button>
+   </div></div>
+   <div class="grp"><h3>Change the rocks that exist</h3><div class="btns">
+    <button class="ev" data-t="tilt" data-a="18"><span class="icon" aria-hidden="true">↙</span><span>Tilt<small>layers dip left</small></span></button>
+    <button class="ev" data-t="tilt" data-a="-18"><span class="icon" aria-hidden="true">↘</span><span>Tilt<small>layers dip right</small></span></button>
+    <button class="ev" data-t="fold"><span class="icon" aria-hidden="true">⌒</span><span>Fold<small>bend the layers</small></span></button>
+    <button class="ev" data-t="fault"><span class="icon" aria-hidden="true">⫽</span><span>Fault<small>break and offset</small></span></button>
+    <button class="ev" data-t="erode"><span class="icon" aria-hidden="true">〰</span><span>Erode<small>wear the land down</small></span></button>
+   </div></div>
+   <div class="acts"><button id="undo">Undo</button><button id="reset">Start over</button><button class="pri" id="finish">Finish this build</button><button class="pri" id="check" hidden>Check my rebuild</button><button id="newT" hidden>New target</button><button class="pri" id="checkW" hidden>Check my build</button></div>
+  </div>
+  <div id="ordPanel" hidden></div>
+ </section>
+
+<style>
+ol.story{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}#story{counter-reset:s -1}
+ol.story li{counter-increment:s;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+ol.story li::before{content:counter(s);font-weight:800;color:var(--head);font-size:20px}
+ol.story li.new{border:2px solid var(--navy)}
+.clue{font-size:15px;color:var(--mut);margin-top:2px}.pr{display:inline-block;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:14px;padding:2px 10px;margin:4px 4px 0 0;color:var(--ink);min-height:32px;background:var(--card)}
+.pop{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:9;padding:16px}.pop>div{background:var(--card);color:var(--ink);border-radius:12px;max-width:520px;padding:18px 20px;border:2px solid var(--navy);box-shadow:0 10px 40px #0005}.pop h3{font-size:20px}.pop ul{margin:6px 0 10px;padding-left:20px}
+.side{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}.m-chal .side{grid-template-columns:minmax(0,1fr)}
+@media(max-width:860px){.side{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}th{color:var(--mut);font-weight:600}
+td .sw{width:24px;height:24px;display:inline-block;vertical-align:middle}
+.words dt{font-weight:800;margin-top:6px}.words dd{margin:0;font-size:15px}
+</style>
+ <section id="side" class="side">
+  <div class="pane"><h3 id="storyH">Your story (0 = the starting gneiss)</h3><ol class="story" id="story"></ol><p class="mut" id="storyEmpty">Nothing yet.</p></div>
+  <div style="display:grid;gap:14px;align-content:start">
+   <div class="pane"><h3>Rocks in the cross-section</h3><table><thead><tr><th>Unit</th><th>Rock name</th><th>Type</th><th>How it got there</th></tr></thead><tbody id="legend"></tbody></table></div>
+   <div class="pane words"><h3>Verbs geologists use</h3><dl>
+    <dt>deposited</dt><dd>sediment: sand, mud, gravel, shells. These become sedimentary rocks.</dd>
+    <dt>intruded</dt><dd>magma that pushes into rock and cools underground: a dike or a pluton.</dd>
+    <dt>erupted</dt><dd>lava or ash that reaches the surface from a volcano.</dd>
+    <dt>tilted, folded, faulted</dt><dd>rocks that already exist.</dd>
+    <dt>eroded</dt><dd>rock worn away at the surface. Once buried, the surface is an unconformity.</dd>
+   </dl><p class="mut" style="margin-top:8px">Granite is never "deposited": it formed from magma that intruded and cooled.</p></div>
+  </div>
+ </section>
+</main>
+<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popH"><div><h3 id="popH"></h3><div id="popB"></div><button class="pri" id="popX">Got it</button></div></div>
+<footer class="band mut" style="font-size:15px">Practice tool for GEOL 101, CSUF. Your progress is saved only in this browser.</footer>
+
+<script src="engine.js"></script>
+<script src="level1.js"></script>
+
+
+<script>
+{
+if(typeof document!=='undefined'){
+const G=GH,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=G.ROCK;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const POOL='KMPRTWXNGHJLQSUVYZ'.split('');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let prog={builds:0,chal:false,words:[],order:false};
+try{Object.assign(prog,JSON.parse(localStorage.getItem('ghb-prog')||'{}'))}catch(e){}
+if(!Array.isArray(prog.words))prog.words=[];
+const ALL=location.hash==='#unlock-all';
+const save=()=>{try{localStorage.setItem('ghb-prog',JSON.stringify(prog))}catch(e){}};
+const CAP=G.LEVEL.cap,WORDS_TO_UNLOCK=G.LEVEL.wordsToUnlock;
+const st={mode:'build',H:[],pool:shuffle(POOL),counted:false,tgt:null,tgtSpecs:null,ci:-1,ord:null,anim:0,task:0,tried:false};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const nStu=()=>Math.max(0,st.H.length-1);
+function fresh(avoid){st.pool=shuffle(POOL).filter(l=>!(avoid||[]).includes(l));st.H=[];const e=G.commit(st.H,{t:'base'},st.pool.shift());e.info=G.describe(st.H,0,G.analyze(st.H,1));st.counted=false}
+
+/* drawing */
+function mark(p,u,v){const fr=G.fr;
+ switch(p){case'dots':{const r=Math.floor(v/2),a=fr(u/2+(r&1)*.5)-.5,b=fr(v/2)-.5;return a*a+b*b<.035?1:0}
+  case'dash':{const r=Math.floor(v/1.5);return Math.abs(fr(v/1.5)-.5)<.11&&fr((u+r*1.3)/3.2)<.55?1:0}
+  case'brick':{const r=Math.floor(v/2.2);if(fr(v/2.2)<.1)return 1;return fr((u+(r&1)*2.2)/4.4)<.05?1:0}
+  case'circ':{const ci=Math.floor(u/3),cj=Math.floor(v/3),h=G.hash(ci,cj),a=fr(u/3)-.35-.3*h,b=fr(v/3)-.5,d=Math.sqrt(a*a+b*b);return Math.abs(d-.27)<.06?1:0}
+  case'band':{const w=v+1.3*Math.sin(u*.33)+.6*Math.sin(u*.9+v*.4),f=fr(w/2.4);return f<.24?.7:(f>.6&&f<.67?1:0)}
+  case'cross':{const r=Math.floor(v/2.6),a=fr(u/2.6+(r&1)*.5)-.5,b=fr(v/2.6)-.5;return(Math.abs(a)<.07&&Math.abs(b)<.22)||(Math.abs(b)<.07&&Math.abs(a)<.22)?1:0}
+  case'speck':{const r=Math.floor(v/1.6),a=fr(u/1.6+(r&1)*.5)-.5,b=fr(v/1.6)-.5;return a*a+b*b<.03?-1:0}
+  case'vesic':{const ci=Math.floor(u/2.4),cj=Math.floor(v/1.6),h=G.hash(ci,cj),a=(fr(u/2.4)-.5)*1.6,b=fr(v/1.6)-.5;return h<.6&&a*a+b*b*2.2<.09?-1:0}
+  case'ash':{const h=G.hash(Math.floor(u*2.6),Math.floor(v*2.6));if(fr(v/1.1)<.07)return .35;return h<.16?.8:h>.93?-1:0}
+  case'hatch':return fr((u+v)/2.2)<.13?1:0}return 0}
+function shade(rk,u,v,out,o){const c=R[rk].col,m=mark(R[rk].pat,u,v);
+ if(m>0){out[o]=c[0]*(1-.45*m);out[o+1]=c[1]*(1-.45*m);out[o+2]=c[2]*(1-.45*m)}else if(m<0){out[o]=c[0]+(255-c[0])*.45;out[o+1]=c[1]+(255-c[1])*.45;out[o+2]=c[2]+(255-c[2])*.45}else{out[o]=c[0];out[o+1]=c[1];out[o+2]=c[2]}}
+function render(cv,H,k,lo){
+ const cw=cv.clientWidth;if(!cw)return;const dpr=Math.min(1.5,devicePixelRatio||1)*(lo?.45:1),w=Math.max(60,Math.round(cw*dpr)),h=Math.round(w*9/16);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ const ctx=cv.getContext('2d'),img=ctx.createImageData(w,h),d=img.data,N=w*h,E=new Int16Array(N),RK=new Uint8Array(N),PP=new Uint8Array(N),FL=new Uint8Array(N);
+ const n=H.length,cnt=new Float64Array((n+2)*3),slot=ev=>ev<0?n:ev,ae=H[k-1],fall=ae&&ae.t==='ash'&&ae.tt<1?Math.floor(ae.tt*60)+1:0,fs=w/G.VW;
+ for(let py=0;py<h;py++){const y=G.VH-(py+.5)/h*G.VH,sk=py/h;
+  for(let px=0;px<w;px++){const x=(px+.5)/w*G.VW,j=py*w+px,o=j*4;G.q(H,k-1,x,y);const[gr,ge,gu,gv,gb,gf,gp]=G.g;E[j]=ge;RK[j]=gr;PP[j]=gp;
+   if(gr===0){d[o]=210+28*sk;d[o+1]=231+15*sk;d[o+2]=246+6*sk;if(fall){const cx=Math.floor(px/(fs*1.4)),cy=Math.floor((py/fs-fall*.9)/1.4);if(G.hash(cx,cy)<.05&&G.fr(px/(fs*1.4))<.45&&G.fr((py/fs-fall*.9)/1.4)<.45){d[o]=118;d[o+1]=118;d[o+2]=116}}}else{shade(gr,gu,gv,d,o);
+    if(gb){d[o]=d[o]*.5+132*.5;d[o+1]=d[o+1]*.5+66*.5;d[o+2]=d[o+2]*.5+40*.5}
+    if(gf>=0)FL[j]=1;
+    if(ge>=-1&&(ge<0||(H[ge].L&&gr===H[ge].rock))&&!gp){const s=slot(ge)*3;cnt[s]++;cnt[s+1]+=px;cnt[s+2]+=py}}
+   d[o+3]=255}}
+ const er=[];for(let i=0;i<k;i++)if(H[i].t==='erode')er.push(i);
+ const cover=['dep','ash','lava'];
+ const isU=(a,b,pa,pb)=>{if(pa||pb)return false;const l=Math.min(a,b),hi=Math.max(a,b);return l>=-1&&hi>=0&&cover.includes(H[hi].t)&&(er.some(e=>e>l&&e<hi)||(l===0&&H[0].pre))};
+ const ln=new Uint8Array(N),showU=$('#uncOn').checked;
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){const j=py*w+px;
+  for(const nb of[px<w-1?j+1:-1,py<h-1?j+w:-1]){if(nb<0)continue;const a=E[j],b=E[nb];if(a===b&&RK[j]===RK[nb])continue;
+   if(a===-2||b===-2){ln[a===-2?nb:j]=Math.max(ln[a===-2?nb:j],1);continue}
+   const v=a!==b&&showU&&isU(a,b,PP[j],PP[nb])?2:1;ln[j]=Math.max(ln[j],v);ln[nb]=Math.max(ln[nb],v)}}
+ const t=Math.max(1,Math.round(dpr*1.3));
+ for(let j=0;j<N;j++){if(FL[j]){d[j*4]=18;d[j*4+1]=18;d[j*4+2]=20}else if(ln[j]===1){d[j*4]=30;d[j*4+1]=34;d[j*4+2]=40}}
+ for(let j=0;j<N;j++)if(ln[j]===2){const px=j%w,py=(j/w)|0;for(let dy=-t;dy<=t;dy++)for(let dx=-t;dx<=t;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const o=(Y*w+X)*4;d[o]=213;d[o+1]=94;d[o+2]=0}}
+ ctx.putImageData(img,0,0);
+ if(lo)return;
+ const rad=Math.round(11*dpr);ctx.textAlign='center';ctx.textBaseline='middle';
+ const names=[];
+ for(let ev=-1;ev<k;ev++){if(ev>=0&&!H[ev].L)continue;const s=slot(ev)*3,c=cnt[s];if(c<rad*rad*.8)continue;const cx=cnt[s+1]/c,cy=cnt[s+2]/c;let best=null,bd=1e18;
+  const want=ev<0?1:H[ev].rock,rr=ev<0?[Math.round(rad*1.3),rad,1]:[rad+3,Math.round(rad*.6),1];
+  for(const r of rr){for(let py=r;py<h-r;py+=3)for(let px=r;px<w-r;px+=3){const j=py*w+px;if(E[j]!==ev||RK[j]!==want)continue;
+    if(E[j-r]!==ev||E[j+r]!==ev||E[j-r*w]!==ev||E[j+r*w]!==ev)continue;const dd=(px-cx)**2+(py-cy)**2;if(dd<bd){bd=dd;best=[px,py]}}if(best)break}
+  if(!best)continue;
+  if(ev<0){ctx.font=`700 ${Math.round(13*dpr)}px "Public Sans",sans-serif`;const tx='unnamed base rock',tw=ctx.measureText(tx).width+14*dpr,th=20*dpr;
+   ctx.fillStyle='rgba(255,255,255,.92)';ctx.strokeStyle='#1e2228';ctx.lineWidth=Math.max(1,dpr);ctx.beginPath();ctx.roundRect(best[0]-tw/2,best[1]-th/2,tw,th,6*dpr);ctx.fill();ctx.stroke();ctx.fillStyle='#13202d';ctx.fillText(tx,best[0],best[1]+dpr*.5);names.push('the unnamed base rock');continue}
+  ctx.font=`800 ${Math.round(14*dpr)}px "Public Sans",sans-serif`;
+  ctx.beginPath();ctx.arc(best[0],best[1],rad,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=Math.max(1,dpr*1.2);ctx.strokeStyle='#1e2228';ctx.stroke();ctx.fillStyle='#00274C';ctx.fillText(H[ev].L,best[0],best[1]+dpr*.5);names.push(G.un(H,ev))}
+ cv.setAttribute('aria-label',`Cross-section after ${k} event${k===1?'':'s'}. Visible units: ${names.join(', ')||'none'}.`+' The written story beside it lists every event.')}
+/* swatches for buttons and the table */
+const SW={};
+for(const k of[1,2,3,4,5,6,7,8,9,10]){const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d'),im=x.createImageData(48,48);
+ for(let j=0;j<48;j++)for(let i=0;i<48;i++)shade(k,i/6,(48-j)/6,im.data,(j*48+i)*4),im.data[(j*48+i)*4+3]=255;x.putImageData(im,0,0);SW[k]=c.toDataURL()}
+const paintSw=root=>root.querySelectorAll('[data-sw]').forEach(s=>s.style.backgroundImage=`url(${SW[s.dataset.sw]})`);
+paintSw(document);
+window.GHpreview=(specs,cv)=>{const H=GH.build(specs,'KMPRTW'.split(''));render(cv,H,H.length)};
+
+/* messages and UI */
+const msg=(html,kind)=>{const m=$('#msg');m.className='msg '+(kind||'tip');m.innerHTML=html};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cvM=$('#cvM'),cvT=$('#cvT');
+function redraw(){if(st.mode!=='order')render(cvM,st.H,Math.min(st.H.length,+$('#scrub').value));if(st.mode==='chal'&&st.tgt)render(cvT,st.tgt,st.tgt.length);if(st.mode==='order'&&st.ord)render(cvM,st.ord.view,st.ord.k)}
+const locked=m=>!ALL&&(m==='chal'?prog.builds<2&&!prog.chal:m==='words'?!prog.chal:m==='order'?prog.words.length<WORDS_TO_UNLOCK:false);
+function progLine(){const p=[];
+ p.push(prog.builds>=2||prog.chal?'Build: done':`Builds finished: ${prog.builds} of 2 (unlocks “Make this”)`);
+ p.push(prog.chal?'Make this: done':'Make this: rebuild one target (unlocks “Build the term”)');
+ p.push(`Build the term: ${prog.words.length} of ${G.TASKS.length}`+(prog.words.length<WORDS_TO_UNLOCK?` (${WORDS_TO_UNLOCK} unlock “Put it in order”)`:''));
+ if(prog.order)p.push('Put it in order: done');$('#prog').textContent=p.join(' · ');
+ $$('#tabs [data-mode]').forEach(b=>{const m=b.dataset.mode;b.setAttribute('aria-disabled',locked(m));b.setAttribute('aria-pressed',st.mode===m)})}
+function refresh(){if(st.eOpen)return;
+ const H=st.H,n=nStu(),rs=G.rules(H,CAP);
+ $('#gStart').hidden=n>0;
+ $$('#evPanel .ev').forEach(b=>{const r=rs[G.keyOf({t:b.dataset.t,a:+b.dataset.a})];b.setAttribute('aria-disabled',!r.ok)});
+ const sc=$('#scrub');sc.min=1;sc.max=H.length;sc.value=H.length;$('#scrubLab').textContent=`Step ${n} of ${n}`;
+ $('#undo').disabled=!n;$('#finish').hidden=st.mode!=='build';$('#finish').setAttribute('aria-disabled',n<3);
+ $('#check').hidden=$('#newT').hidden=st.mode!=='chal';$('#checkW').hidden=st.mode!=='words';
+ story();legend(st.H,H.length);counter();redraw()}
+function story(){const H=st.H,ol=$('#story');$('#storyEmpty').hidden=H.length>0;
+ ol.innerHTML=H.map((e,i)=>{const d=e.info;return`<li class="${i===H.length-1?'new':''}"><div>${d.s}<div class="clue">${esc(d.c)}</div>${d.p.map(p=>`<button type="button" class="pr" data-def="${esc(p)}" aria-haspopup="dialog">${esc(p)} <span aria-hidden="true">ⓘ</span></button>`).join('')}</div></li>`}).join('')}
+function legend(H,k){const tb=$('#legend'),A=G.analyze(H,k),rows=[];
+ for(let i=0;i<k;i++){const e=H[i];if(!e.L)continue;const r=R[e.rock],seen=A.vis.has(i);
+  const how={dep:`${(r.from||'').toLowerCase()} deposited`,base:'heat and pressure deep underground; later uplifted and eroded (step 0)',dike:'magma intruded and cooled',plut:'magma intruded and cooled slowly',lava:'lava erupted and cooled at the surface',ash:'volcanic ash erupted and settled'}[e.t];
+  rows.push(`<tr><td><span class="sw" data-sw="${e.rock}"></span> <b>${e.L}</b></td><td>${e.t==='lava'?'basalt (lava flow)':e.t==='dike'?'basalt (dike)':r.n}</td><td>${r.fam}</td><td>${how}${seen?'':' <span class="mut">(all eroded away)</span>'}</td></tr>`)}
+ tb.innerHTML=rows.join('');paintSw(tb)}
+function animate(H,i,done){const e=H[i];if(reduced){e.tt=1;done();return}const t0=performance.now(),dur=['tilt','fold','fault'].includes(e.t)?900:e.t==='ash'?1600:700;const id=++st.anim;
+ (function f(now){if(id!==st.anim){e.tt=1;return}const p=Math.min(1,(now-t0)/dur);e.tt=p<1?.5-.5*Math.cos(Math.PI*p):1;
+  render(cvM,H,i+1,p<1);if(p<1)requestAnimationFrame(f);else done()})(t0)}
+function params(sp){const t=sp.t,nth=st.H.filter(h=>h.t===t).length;
+ if(st.mode==='chal'&&st.tgtSpecs){const m=st.tgtSpecs.filter(s=>s.t===t)[nth];if(m)return Object.assign({},m,sp)}
+ if(t==='fault')return Object.assign(sp,{kind:Math.random()<.5?'n':'r',dir:Math.random()<.5?1:-1,x0:Math.round(rnd(60,100))});
+ if(t==='fold')return Object.assign(sp,{kind:Math.random()<.5?'a':'s'});
+ if(t==='plut')return Object.assign(sp,{h:Math.round(rnd(2,7)),xp:Math.round(rnd(45,115))});
+ if(t==='lava')return Object.assign(sp,{xv:Math.round(st.H.some(h=>h.first)?rnd(58,102):rnd(40,120))});return sp}
+function add(sp){const rs=G.rules(st.H,CAP)[G.keyOf(sp)];if(!rs.ok){msg(esc(rs.why),'no');return}
+ sp=params(sp);const L=G.ROCKEV.includes(sp.t)?st.pool.shift():undefined;const B=sp.t==='lava'?G.analyze(st.H,st.H.length):null;
+ const e=G.commit(st.H,sp,L),i=st.H.length-1;e.info=G.describe(st.H,i,G.analyze(st.H,i+1),B);
+ msg(e.info.s+`<div class="clue">${esc(e.info.c)}</div>`,'ok');refreshNoDraw();e.tt=0;animate(st.H,i,()=>{refresh();afterAdd()})}
+function counter(){const max=st.mode==='chal'&&st.tgtSpecs?st.tgtSpecs.length-1:CAP,n=Math.min(nStu(),max);$('#counter').innerHTML=`<span>Events used: ${n} of ${max}</span><span style="display:flex;gap:5px" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;$('#counter').hidden=st.mode==='order'}
+function refreshNoDraw(){counter();const s=$('#scrub');s.min=1;s.max=st.H.length;s.value=st.H.length;story();legend(st.H,st.H.length)}
+function afterAdd(){const n=nStu();
+ if(st.mode==='build'&&n>=CAP&&!st.counted)finishBuild(true);
+ else if(st.mode==='chal'&&st.H.length===st.tgtSpecs.length)msg('That is as many events as the target has. Press <b>Check my rebuild</b>.','tip');
+ else if(st.mode==='words'&&n>=CAP)msg('That is all 5 events. Press <b>Check my build</b>, or Undo to change something.','tip')}
+function finishBuild(auto){if(nStu()<3){msg('Add at least 3 events before you finish.','no');return}
+ if(!st.counted){st.counted=true;prog.builds++;save()}progLine();
+ const left=ALL?0:2-prog.builds;msg((auto?'That’s all 5 events. ':'')+(prog.chal||left<=0?'Build counted. Press <b>Replay the story</b> to watch it form, or start over and build another.':`Build counted. Finish ${left} more to unlock <b>Make this</b>.`)+(left===0&&!prog.chal?' <b>Make this</b> is unlocked.':''),'ok')}
+$$('#evPanel .ev').forEach(b=>b.addEventListener('click',()=>{if(st.eOpen)return;const sp={t:b.dataset.t,r:+b.dataset.r||undefined,a:+b.dataset.a||undefined};if(sp.t==='erode'&&st.mode!=='chal')openErode();else add(sp)}));
+/* erosion depth slider with live preview */
+function eMax(){const p=st.H[st.H.length-1].after;let m=1e9;for(let x=0;x<=160;x+=2)m=Math.min(m,p[Math.round((x+120)/.5)]);return Math.max(0,Math.floor((m-6)*2)/2)}
+function ePreview(lo){const d=+$('#eDepth').value;if(st.eOpen==='on')st.H.pop();G.commit(st.H,{t:'erode',d});st.eOpen='on';render(cvM,st.H,st.H.length,lo)}
+function openErode(){const rs=G.rules(st.H,CAP).erode;if(!rs.ok){msg(esc(rs.why),'no');return}
+ const r=$('#eDepth');r.max=Math.min(20,eMax());r.value=Math.min(2,+r.max);st.eOpen='open';$('#erodeBox').hidden=false;$('#evPanel').style.display='none';msg('Choose how much rock erosion wears away, then press <b>Erode this much</b>.','tip');ePreview(false);r.focus()}
+function closeErode(){if(st.eOpen==='on')st.H.pop();st.eOpen=false;$('#erodeBox').hidden=true;$('#evPanel').style.display=''}
+$('#eDepth').addEventListener('input',()=>ePreview(true));$('#eDepth').addEventListener('change',()=>ePreview(false));
+$('#eCancel').addEventListener('click',()=>{closeErode();msg('Erosion cancelled.','tip');refresh()});
+$('#eGo').addEventListener('click',()=>{const d=+$('#eDepth').value;closeErode();add({t:'erode',d})});
+$('#undo').addEventListener('click',()=>{if(st.H.length<=1)return;const e=st.H.pop();if(e&&e.L)st.pool.unshift(e.L);msg(e?'Undone.':'','tip');refresh()});
+$('#reset').addEventListener('click',()=>{fresh(st.tgt?st.tgt.map(e=>e.L):[]);msg(st.mode==='chal'?'Start again from the bottom.':'Fresh start.','tip');refresh()});
+$('#finish').addEventListener('click',()=>finishBuild(false));
+$('#scrub').addEventListener('input',e=>{const k=+e.target.value,H=st.mode==='order'&&st.ord?st.ord.view:st.H;$('#scrubLab').textContent=`Step ${k-1} of ${H.length-1}`;if(st.mode==='order'&&st.ord)st.ord.k=k;render(cvM,H,k)});
+$('#uncOn').addEventListener('change',redraw);
+function play(){const H=st.mode==='order'&&st.ord?st.ord.view:st.H;if(!H.length)return;let i=0;const sc=$('#scrub');
+ const step=()=>{if(i>=H.length){sc.value=H.length;$('#scrubLab').textContent=`Step ${H.length-1} of ${H.length-1}`;return}sc.value=i+1;$('#scrubLab').textContent=`Step ${i} of ${H.length-1}`;if(st.ord&&st.mode==='order')st.ord.k=i+1;H[i].tt=0;animate(H,i,()=>{i++;setTimeout(step,reduced?0:350)})};step()}
+$('#play').addEventListener('click',play);
+
+/* definitions for the principle chips */
+const DEFS={'Superposition':'In layers laid down at the surface (sediment, lava flows, volcanic ash), each layer is younger than the one beneath it and older than the one above it. It does not apply to intrusions: magma pushes into rock that is already there.',
+ 'Original horizontality':'Sediment and volcanic ash settle in nearly flat, horizontal layers. If layers are tilted or folded, something tilted or folded them after they formed.',
+ 'Cross-cutting relationships':'Anything that cuts across rocks is younger than the rocks it cuts: a dike, a pluton, a feeder pipe, a fault or an erosion surface.',
+ 'Inclusions':'Pieces of one rock inside another are older than the rock that holds them. Pebbles of granite in sandstone mean the granite was there first; pieces of shale inside granite mean the shale was there before the magma.',
+ 'Unconformity':'A buried erosion surface. Rock was worn away (or nothing was deposited) before the next layer was laid down, so time is missing from the record.',
+ 'Oldest unit':'The rock that everything else rests on or cuts into came first.',
+ 'Given (step 0)':'Every story starts on gneiss, a metamorphic rock that formed deep underground long ago and was later uplifted and worn down by erosion. Your 5 events happen after it.'};
+const UNC_TYPES='<ul><li><b>Angular unconformity:</b> tilted or folded layers below, flat layers above.</li><li><b>Nonconformity:</b> sedimentary rock on top of eroded igneous or metamorphic rock.</li><li><b>Disconformity:</b> parallel sedimentary layers above and below.</li></ul>';
+function showDef(t,from){$('#popH').textContent=t;$('#popB').innerHTML=`<p>${esc(DEFS[t]||'')}</p>`+(t==='Unconformity'&&st.mode!=='words'?UNC_TYPES:'');const p=$('#pop');p.hidden=false;p._from=from;$('#popX').focus()}
+function hideDef(){const p=$('#pop');if(p.hidden)return;p.hidden=true;if(p._from&&p._from.isConnected)p._from.focus()}
+$('#story').addEventListener('click',e=>{const b=e.target.closest('[data-def]');if(b)showDef(b.dataset.def,b)});
+$('#popX').addEventListener('click',hideDef);$('#pop').addEventListener('click',e=>{if(e.target.id==='pop')hideDef()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDef()});
+
+/* 2 · Make this */
+function newTarget(){let ci;do{ci=Math.floor(Math.random()*G.CHAL.length)}while(ci===st.ci&&G.CHAL.length>1);st.ci=ci;st.tgtSpecs=G.CHAL[ci];
+ const lets=shuffle(POOL).slice(0,7);st.tgt=G.build(st.tgtSpecs,lets);fresh(lets);
+ msg(`Rebuild the target in ${st.tgtSpecs.length-1} events on top of the gneiss. Start with the oldest rock at the bottom and work up. Look for wavy erosion surfaces, tilted or bent layers, faults, and anything that cuts across other rocks.`,'tip');refresh()}
+function hint(){const T=st.tgtSpecs,Hs=st.H.map(e=>e.sp),tg=st.tgt,key=s=>s.t+(s.r||'')+(s.a||'');let i=0;while(i<T.length&&i<Hs.length&&key(T[i])===key(Hs[i]))i++;
+ if(i>=Hs.length&&Hs.length<T.length)return'So far so good. Keep going: what happened next?';
+ const e=tg[i];if(!e)return'You have more events than the target. Undo the extras.';const me=e.L?G.un(tg,i):'';
+ const H1=`Step ${i} is where yours and the target start to differ. `;
+ if(e.t==='plut'&&e.first)return H1+'What lies deep in the gneiss, beneath everything else?';
+ if(e.t==='dep')return H1+`Look at ${me} in the target. Which sediment hardens into ${R[e.rock].n}? It was deposited after the rock it rests on (superposition).`;
+ if(e.t==='ash'||e.t==='lava')return H1+`Look at ${me} in the target. It came from a volcano, after the rock it rests on.`;
+ if(e.t==='erode')return H1+'Find the wavy surface in the target. Rock was worn away before the next layer was laid on it.';
+ if(e.t==='tilt')return H1+'Some layers in the target are tilted. Tilting came after the tilted layers formed. Which way do they dip?';
+ if(e.t==='fold')return H1+'Some layers in the target are bent. Folding came after the bent layers formed.';
+ if(e.t==='fault')return H1+'Find the fault in the target. It came after every layer it offsets.';
+ return H1+`Which units does ${me} cut in the target? It intruded after all of them (cross-cutting relationships).`}
+$('#check').addEventListener('click',()=>{if(!nStu()){msg('Build something first.','no');return}
+ if(G.same(G.grid(st.H),G.grid(st.tgt))>=.998){const first=!prog.chal;prog.chal=true;save();progLine();msg(`<b>It matches.</b> You read the target as a story and rebuilt it.${first?' <b>Build the term</b> is unlocked.':''}`,'ok')}
+ else msg(esc(hint()),'no')});
+$('#newT').addEventListener('click',newTarget);
+
+/* 3 · Build the term */
+function drawTask(){const T=G.TASKS,t=T[st.task],box=$('#taskBox');
+ box.innerHTML=`<div class="mut">Term ${st.task+1} of ${T.length} · build it in up to 5 events</div><div class="big">Build ${esc(t.term)}.</div>
+ <div class="dots" aria-label="Terms">${T.map((x,i)=>`<button data-task="${i}" class="${prog.words.includes(x.id)?'done':''}" aria-pressed="${i===st.task}">${i+1}</button>`).join('')}</div>`;
+ box.querySelectorAll('[data-task]').forEach(b=>b.addEventListener('click',()=>{st.task=+b.dataset.task;startTask()}))}
+function startTask(){fresh();st.tried=false;drawTask();msg('Use the event buttons to build it, then press <b>Check my build</b>. There is more than one right way.','tip');refresh()}
+$('#checkW').addEventListener('click',()=>{const t=G.TASKS[st.task];if(!nStu()){msg('Build something first.','no');return}
+ if(st.H.some((_,k)=>k>0&&t.chk(st.H.slice(0,k+1),G.analyze(st.H,k+1)))){const nw=!prog.words.includes(t.id);if(nw)prog.words.push(t.id);save();progLine();drawTask();
+  const nx=G.TASKS.findIndex(x=>!prog.words.includes(x.id));
+  msg(`<b>Yes, that is ${esc(t.term)}.</b> Press Replay to watch it form.`+(nw&&prog.words.length===WORDS_TO_UNLOCK?' <b>Put it in order</b> is unlocked.':'')+(nx>=0?` <button class="pri" id="nextT" style="margin-top:8px;display:block">Next term</button>`:' You built every term.'),'ok');
+  const b=$('#nextT');if(b)b.addEventListener('click',()=>{st.task=nx;startTask()})}
+ else{msg(st.tried?`<b>Not yet.</b> ${esc(t.miss)}`:'<b>Not yet.</b> Look at your cross-section again and think about what this term means. Check again for a hint.','no');st.tried=true}});
+
+/* 4 · Put it in order */
+function lockReplay(on){['#play','#scrub','#scrubLab'].forEach(s=>$(s).hidden=on);$('#replayNote').hidden=!on}
+function newOrder(){let oi=Math.floor(Math.random()*G.ORDER.length);if(st.ord&&G.ORDER.length>1)while(oi===st.ord.oi)oi=Math.floor(Math.random()*G.ORDER.length);
+ const specs=G.ORDER[oi],lets=shuffle(POOL).slice(0,8),T=G.build(specs,lets),A=G.analyze(T,T.length);
+ T.forEach((e,i)=>{if(e.t==='erode')G.describe(T,i,G.analyze(T,i+1))});
+ const items=T.slice(1).map((e,j)=>{const i=j+1;return{i,text:G.card(T,i,A),opts:shuffle(G.reasons(T,i,A)),sel:''}});let it;do{it=shuffle(items)}while(it.every((x,j)=>x.i===j+1));
+ st.ord={oi,specs,lets,T,view:T,k:T.length,items:it,solved:false};lockReplay(true);drawOrder();render(cvM,T,T.length);const sc=$('#scrub');sc.max=T.length;sc.value=T.length;sc.min=1;$('#scrubLab').textContent=`Step ${T.length-1} of ${T.length-1}`}
+function drawOrder(){const o=st.ord,p=$('#ordPanel');
+ p.innerHTML=`<h3>Put the events in order (1 = oldest)</h3><p class="mut">Move each card with the arrows, then choose the best reason for it. A reason pairs what you see with the principle it relies on.</p><p style="border:1px dashed var(--line);border-radius:10px;padding:8px 10px"><b>Step 0 (given):</b> ${esc(G.un(o.T,0).replace(/^./,c=>c.toUpperCase()))} formed deep underground, then was uplifted and eroded before anything else happened.</p>
+ <ol class="story" id="cards">${o.items.map((c,j)=>`<li data-j="${j}"><div><div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><b>${esc(c.text)}</b><span style="display:flex;gap:4px;flex:none"><button data-up="${j}" aria-label="Move up" ${j?'':'disabled'}>▲</button><button data-dn="${j}" aria-label="Move down" ${j<o.items.length-1?'':'disabled'}>▼</button></span></div>
+  <label class="mut" style="display:block;margin-top:6px;font-size:15px">Reason<select data-sel="${j}" style="display:block;width:100%;font:16px 'Public Sans',sans-serif;min-height:44px;margin-top:2px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><option value="">Choose the best reason…</option>${c.opts.map((x,k)=>`<option value="${k}" ${String(k)===c.sel?'selected':''}>${esc(x.t)}</option>`).join('')}</select></label><div class="clue" data-fb="${j}"></div></div></li>`).join('')}</ol>
+ <div class="acts" style="margin-top:10px"><button class="pri" id="ordCheck">Check order and reasons</button><button id="ordNew">New cross-section</button>${o.solved?'<button id="ordWatch">Watch it form</button>':''}</div>`;
+ p.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.addEventListener('click',()=>{const j=+(b.dataset.up??b.dataset.dn),k=b.dataset.up!=null?j-1:j+1;[o.items[j],o.items[k]]=[o.items[k],o.items[j]];drawOrder();const t=p.querySelector(`[data-${b.dataset.up!=null?'up':'dn'}="${k}"]`);(t&&!t.disabled?t:p.querySelector(`[data-sel="${k}"]`)).focus()}));
+ p.querySelectorAll('[data-sel]').forEach(s=>s.addEventListener('change',()=>{o.items[+s.dataset.sel].sel=s.value}));
+ $('#ordCheck').addEventListener('click',checkOrder);$('#ordNew').addEventListener('click',()=>{newOrder();msg('A new cross-section. Start with the oldest unit.','tip')});
+ const w=$('#ordWatch');if(w)w.addEventListener('click',play)}
+function checkOrder(){const o=st.ord,ord=[0,...o.items.map(c=>c.i)],stu=G.build(ord.map(i=>o.specs[i]),ord.filter(i=>G.ROCKEV.includes(o.specs[i].t)).map(i=>o.T[i].L));
+ const okOrder=G.same(G.grid(stu),G.grid(o.T))>=.998;let pre=0;while(pre<o.items.length&&o.items[pre].i===pre+1)pre++;
+ let nr=0;o.items.forEach((c,j)=>{const fb=document.querySelector(`[data-fb="${j}"]`),x=c.opts[+c.sel];
+  if(c.sel===''){fb.textContent='Choose a reason.';return}if(x.ok){nr++;fb.innerHTML='<b style="color:var(--green)">✓ Good reason.</b>'}else fb.innerHTML=`<b>Not this one.</b> ${esc(x.w)}`});
+ const all=o.items.length;
+ if(okOrder&&nr===all){o.solved=true;prog.order=true;save();progLine();lockReplay(false);drawOrder();o.items.forEach((c,j)=>{document.querySelector(`[data-fb="${j}"]`).innerHTML='<b style="color:var(--green)">✓</b>'});msg('<b>Order and reasons all correct.</b> Press <b>Watch it form</b> to see your history play out, or try a new cross-section.','ok')}
+ else msg((okOrder?'<b>The order is right.</b> ':`<b>The order is not right yet.</b> ${pre?`Cards 1–${pre} are in place; look again at card ${pre+1}.`:'Start with card 1: which unit is the oldest?'} `)+`Reasons: ${nr} of ${all} correct.`,'no')}
+
+/* modes */
+function setMode(m){if(st.eOpen)closeErode();if(locked(m)){msg({chal:'Finish 2 builds in Build to unlock this part.',words:'Rebuild a target in “Make this” to unlock this part.',order:`Build ${WORDS_TO_UNLOCK} terms in “Build the term” to unlock this part.`}[m],'no');return}
+ st.anim++;st.mode=m;document.body.className='m-'+m;if(m!=='order')lockReplay(false);
+ $('#tgtWrap').hidden=m!=='chal';$('#evPanel').hidden=m==='order';$('#ordPanel').hidden=m!=='order';$('#taskBox').hidden=m!=='words';
+ $('#myTitle').textContent=m==='order'?'The cross-section':'Your cross-section';$('#storyH').textContent=m==='chal'?'Your rebuild (1 = oldest)':'Your story (1 = oldest)';
+ $('#side').hidden=m==='order';fresh();progLine();
+ if(m==='build'){st.tgt=null;st.tgtSpecs=null;msg('Step 0, the gneiss, is done for you. Add up to 5 events of your own: deposit, erupt, intrude, deform or erode.','tip');refresh()}
+ else if(m==='chal')newTarget();
+ else if(m==='words'){st.tgt=null;st.tgtSpecs=null;const nx=G.TASKS.findIndex(x=>!prog.words.includes(x.id));st.task=nx<0?0:nx;startTask()}
+ else{newOrder();msg('Here is a finished cross-section. Put its events in order, oldest first, and give a reason for each.','tip')}}
+$$('#tabs [data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(redraw,120)});ro.observe(cvM);
+fresh();progLine();msg('Step 0, the gneiss, is done for you. Add up to 5 events of your own: deposit, erupt, intrude, deform or erode.','tip');refresh();
+document.fonts&&document.fonts.ready.then(redraw);
+}
+}
+</script>
+</body>
+</html>
