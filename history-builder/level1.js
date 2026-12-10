@@ -15,7 +15,7 @@ G.ORDER=[
  [{t:'base'},{t:'dep',r:3},{t:'dep',r:2},{t:'fault',kind:'r',dir:-1,x0:76},{t:'erode'},{t:'dep',r:5}],
  [{t:'base'},{t:'plut'},{t:'dike'},{t:'erode'},{t:'dep',r:2},{t:'dep',r:3}],
  [{t:'base'},{t:'dep',r:4},{t:'dep',r:2},{t:'fold',kind:'s'},{t:'erode'},{t:'lava',xv:60}],
- [{t:'base'},{t:'dep',r:2},{t:'lava',xv:100},{t:'dep',r:3},{t:'tilt',a:18},{t:'erode'}],
+ [{t:'base'},{t:'dep',r:2},{t:'lava',xv:30},{t:'dep',r:3},{t:'tilt',a:18},{t:'erode'}],
  [{t:'base'},{t:'dep',r:3},{t:'dike'},{t:'erode'},{t:'ash'},{t:'dep',r:2}]];
 G.TASKS=[
  {id:'ang',term:'an angular unconformity',chk(H,A){for(let l=0;l<H.length;l++){if(H[l].t!=='dep')continue;for(let i=0;i<l;i++)if(H[i].t==='dep'&&adjTo(A,i,l)&&between(H,i,l,['tilt','fold'])&&between(H,i,l,['erode']))return true}return false},

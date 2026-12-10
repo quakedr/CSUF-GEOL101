@@ -150,6 +150,10 @@ function clarity(H){const A=analyze(H,H.length),bad=[];
   let pd=-1;for(let j=i-1;j>=0;j--)if(['dep','base','ash','lava','plut'].includes(H[j].t)){pd=j;break}
   let nd=-1;for(let j=i+1;j<H.length;j++)if(['dep','ash','lava'].includes(H[j].t)){nd=j;break}
   if(!nb.includes(pd))bad.push(i+': does not touch the unit formed just before it');if(nd>=0&&!nb.includes(nd))bad.push(i+': not in contact with the next layer laid on top')});
+ H.forEach((e,i)=>{if(e.t!=='lava'||!A.vis.has(i))return;const seen=new Uint8Array(160*90);
+  for(let p=0;p<160*90;p++){if(A.E[p]!==i||!A.P[p]||seen[p])continue;let flow=0;const st=[p];seen[p]=1;
+   while(st.length){const c=st.pop(),x=c%160,y=(c/160)|0;if(!A.P[c])flow++;for(const n of[x>0?c-1:-1,x<159?c+1:-1,y>0?c-160:-1,y<89?c+160:-1])if(n>=0&&!seen[n]&&A.E[n]===i){seen[n]=1;st.push(n)}}
+   if(!flow){bad.push(i+': the feeder pipe is no longer connected to its lava flow');break}}});
  H.forEach((e,i)=>{if(e.t!=='fault')return;const fc=A.fcut.get(i)||new Set();let pd=-1;for(let j=i-1;j>=0;j--)if(ROCKEV.includes(H[j].t)){pd=j;break}if(!fc.has(pd))bad.push(i+': fault does not cut the youngest unit before it')});
  return bad}
 /* ordering round: card text and reasons (one or two correct, the rest common mistakes) */
