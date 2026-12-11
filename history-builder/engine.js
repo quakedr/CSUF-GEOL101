@@ -236,6 +236,6 @@ function pairReasons(H,a,b){const A=pname(H,a),B=pname(H,b);
   {t:`${cap1(B)} is younger because it sits farther to the right.`,w:'Position across the section says nothing about age. Look for contacts and cross-cutting.'}]}
 const isLay=(H,i)=>i>=0&&['dep','ash','lava'].includes(H[i].t);
 const between=(H,a,b,ts)=>H.slice(a+1,b).some(h=>ts.includes(h.t));
-return{pairReasons,pname,opts,BAKE,IGMET,LEVELS:{},sillHost,clarity,TASKS:[],CHAL:[],ORDER:[],LEVEL:null,older,adjTo,between,isLay,ROCK,VW,VH,q,commit,rules,keyOf,analyze,describe,grid,same,build,card,reasons,un,lst,ROCKEV,get g(){return[gR,gE,gU,gV,gB,gF,gP]},fr,hash}
+return{pairReasons,pname,opts,BAKE,IGMET,LEVELS:{},sillHost,clarity,TASKS:[],CHAL:[],ORDER:[],LEVEL:null,older,adjTo,between,isLay,ROCK,VW,VH,q,commit,rules,keyOf,analyze,describe,grid,same,build,card,reasons,un,unl,lst,ROCKEV,get g(){return[gR,gE,gU,gV,gB,gF,gP]},fr,hash}
 })();
 if(typeof module!=='undefined')module.exports=GH;

@@ -6,7 +6,7 @@ Practice tools for GEOL 101 (Physical Geology), California State University, Ful
 
 | Tool | Folder | What students do |
 | --- | --- | --- |
-| Build a geological history | `history-builder/` | Build a cross-section one event at a time, rebuild a target, build named terms (unconformities, inclusions, cross-cutting), and put a finished history in order with a reason for each event. Level 3 adds ages: fossil ranges, radiometric dating, a sample hunt and a timeline. |
+| Build a geological history | `history-builder/` | Build a cross-section one event at a time, rebuild a target, build named terms (unconformities, inclusions, cross-cutting), and put a finished history in order with a reason for each event. Level 3 adds ages: fossil ranges, radiometric dating, a sample hunt and a timeline. Level 4 puts the whole history together: fix a written history, write one, and make real decisions in five capstone stories. |
 
 Student link (after GitHub Pages is on): `https://quakedr.github.io/CSUF-GEOL101/history-builder/`
 
@@ -19,6 +19,7 @@ Reviewers: add `#unlock-all` to the end of the link to open every part without p
 - `history-builder/level1.js`: Level 1 data: the 5-event cap, the "Make this" targets, the "Put it in order" cases and the "Build the term" list.
 - `history-builder/level2.js`: Level 2 data: 7 events, new events (sill, chosen fault and fold types), rock variety, 10 terms, and ordering cases with "can't tell" pairs.
 - `history-builder/level3.js`: Level 3 data: 4 fixed cross-sections with true ages, fossils (simplified ranges), lab dates, half-lives and the period table. New levels get their own file.
+- `history-builder/level4.js`: Level 4 data: the course's key fossils (trilobite, ammonite, dinosaur bone, mammal tooth, mammoth tusk) and their eras, 3 cross-sections with planted mistakes for Fix and Write, and the 5 capstone stories (each with one or two versions that lead to different decisions).
 - `history-builder/tests/run-tests.js`: run `node history-builder/tests/run-tests.js` after every change. It checks, for every level, that each built-in case follows the rules and the clarity rule, that only the declared "can't tell" pairs can swap, that each term check works, and that 300 random builds run without errors.
 
 ## Level 2 (unlocks after Level 1)
@@ -33,6 +34,14 @@ Unlocks when every Level 2 part is done and "Put it in order" is solved on the f
 2. Radiometric clocks: opens with a radioactive-clock simulation. Students read the number of half-lives from a decay graph (U-Pb with the real U-235 half-life of 704 million years; carbon-14 for young charcoal) and multiply. The full equation is only in an optional box. One case has a lab date that contradicts the order of events.
 3. Sample hunt: tap up to 3 rocks to send to the lab, then give the tightest age bracket for an event. Taps near a thin dike or flow snap to it.
 4. Timeline: the events are listed in scrambled order; place each one on a time line so fossils, lab dates and the order of events all agree. Undo takes back the last placement. When everything is right, the full written history (oldest first, with ages and periods) appears under the cross-section.
+
+## Level 4 · the whole history (unlocks after Level 3)
+
+Unlocks when every Level 3 tab has 2 solved cross-sections. Fossils appear without range charts: students give the era from the key fossils they learned in class. Tabs, each unlocking after 2 successes in the one before:
+
+1. Fix the history: an intern's written history with 4 planted mistakes (granite "deposited", lava that "intruded", wrong era for a key fossil, carbon-14 on dinosaur bones, inclusions read backwards, a missing erosion event). Students flag each wrong sentence and pick the fix.
+2. Write the history: order the events, choose the reason for each, and choose its era (from key fossils, lab dates and an era table, or by bracketing). A paragraph builds as they go; when everything is right, a model paragraph appears under the cross-section with a Copy button.
+3. Capstone: five decision stories, rotating, each with key fossils, a 3-sample lab budget (carbon-14 always involved) and a decision with its evidence: Is the fault active? (Holocene rule), Is it worth digging for dinosaurs?, Stop the bulldozers? (Ice Age bones), Is this volcano still dangerous? (charcoal under lava), How often does this canyon flood? (count the gaps, not the floods). After the right decision, the full dated history appears under the cross-section.
 
 ## Level 1 design decisions
 

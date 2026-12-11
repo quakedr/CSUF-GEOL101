@@ -7,7 +7,7 @@
    4. 300 random legal builds run without errors. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const dir=path.join(__dirname,'..'),ctx={console,Math};vm.createContext(ctx);
-for(const f of ['engine.js','level1.js','level2.js','level3.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
+for(const f of ['engine.js','level1.js','level2.js','level3.js','level4.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
 const G=vm.runInContext('GH',ctx),L='ABCDEFGHIJ'.split('');let fail=0,count=0;
 const bad=(...m)=>{console.log('FAIL',...m);fail++};
 const anyStep=(t,H)=>H.some((_,k)=>k>0&&t.chk(H.slice(0,k+1),G.analyze(H,k+1)));
@@ -59,7 +59,28 @@ function checkL3(V){G.opts.l2=true;V.cases.forEach((c,ci)=>{const name=`L3 case 
  if(q&&q.check&&q.check.type==='suspect'){const i=q.check.i,L=V.lab(c,i);if(!c.ages.slice(1,i).some(a=>L.age>a))bad(name,'suspect date does not contradict the order')}
  if(G.clarity(H).some(m=>/pipe/.test(m)))bad(name,'lava feeder pipe not connected to its flow');
  const e=c.hunt.e,good=Object.keys(c.dates).map(Number);if(!good.some(i=>i<e&&i>0)||!good.some(i=>i>e))bad(name,'sample hunt needs dated rocks on both sides of the event')})}
-for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.cap;G.opts.l2=lv>1;if(V.static){checkL3(V);continue}
+function checkL4(V){G.opts.l2=true;const un=H=>i=>G.un(H,i);
+ const base=(name,spec,ages,fossils,org,dated)=>{const H=mk(spec,14,name,false);count++;const A=G.analyze(H,H.length),n=spec.length;
+  if(ages.length!==n)bad(name,'ages length');for(let i=1;i<n;i++)if(!(ages[i]<ages[i-1]))bad(name,'ages not decreasing at',i);
+  for(const i in fossils){if(!A.vis.has(+i))bad(name,'fossil layer not visible',i);for(const f of fossils[i]){const F=V.KEY[f];if(!F)bad(name,'unknown fossil',f);else if(!(ages[i]<=F.old&&ages[i]>=F.young))bad(name,'age outside key-fossil era',i,f)}}
+  for(const i of org){if(!A.vis.has(i))bad(name,'charcoal layer not visible',i);if(H[i].t!=='dep')bad(name,'charcoal must be in a layer',i)}
+  for(const m of G.clarity(H))bad(name,'clarity:',m);
+  const W=V.windows(spec,ages,fossils,dated);W.forEach((w,i)=>{if(!(w.old>=w.young))bad(name,'empty window',i);if(!(ages[i]<=w.old+1e-9&&ages[i]>=w.young-1e-9))bad(name,'true age outside window',i);if(!V.erasFor(w).includes(V.eraOf(ages[i])))bad(name,'true era not allowed',i)});
+  return{H,A}};
+ V.cases.forEach((c,ci)=>{const name=`L4 case ${ci}`,{H,A}=base(name,c.spec,c.ages,c.fossils,c.org,c.dates);
+  for(const i in c.dates){if(!A.vis.has(+i))bad(name,'dated unit not visible',i);const d=V.labData(c,H,+i);if(d.m!==c.dates[i])bad(name,'date type disagrees with lab rule',i,d.m,c.dates[i])}
+  const sk=c.errors.find(e=>e.type==='skip');if(sk&&c.errors.some(e=>e.i===sk.i+1))bad(name,'the event after a skipped erosion cannot hold another mistake');
+  for(const er of c.errors){const e=H[er.i],ok={verb:['dike','plut','sill'].includes(e.t),verbLava:e.t==='lava',era:!!c.fossils[er.i],skip:e.t==='erode'&&er.i<H.length-1,c14:(c.fossils[er.i]||[]).includes('bone'),incl:e.t==='dep'&&(e.pebEv||[]).some(v=>A.vis.has(v))}[er.type];if(!ok)bad(name,'planted mistake does not fit',er.type,er.i)}});
+ V.stories.forEach(s=>s.variants.forEach((v,vi)=>{const name=`L4 story ${s.key}/${vi}`,spec=V.storySpec(s,v),fossils=V.storyFossils(s,v),org=V.storyOrg(s,v),c={ages:v.ages,fossils,org,burned:s.burned,claim:v.claim};
+  const dated={};spec.forEach((sp,i)=>{const d=null});const {H}=base(name,spec,v.ages,fossils,org,{});
+  const q=s.ask(un(H),v,v.ages,H);if(q.choices.filter(x=>x.ok).length!==1)bad(name,'needs exactly one right decision');if(!q.why.some(x=>x.ok))bad(name,'no right reason');
+  for(const g of q.need)for(const i of g){const d=V.labData(c,H,i);if(!(d.m==='C'||d.m==='U'))bad(name,'needed sample cannot be dated',i)}
+  if(q.every&&!(q.every.ans>=q.every.lo&&q.every.ans<=q.every.hi&&!(q.every.fence>=q.every.lo&&q.every.fence<=q.every.hi)))bad(name,'flood interval check');
+  if(s.key==='fault'){const a=v.answer==='active';if(a!==(v.ages[4]<.0117))bad(name,'fault answer disagrees with ages');if(!a&&!(v.ages[7]>.0117))bad(name,'cover layer must predate the Holocene')}
+  if(s.key==='volcano'){const d=V.labData(c,H,4);if((v.answer==='active')!==(!d.over&&d.age<.01))bad(name,'volcano answer disagrees with ages')}
+  if(s.key==='dozer'){const d=V.labData(c,H,v.bones);if((v.answer==='stop')!==(d.age>.0117&&d.age<.05))bad(name,'bulldozer answer disagrees')}
+  if(s.key==='dino'){const mz=Object.entries(fossils).some(([i,f])=>+i!==v.claim&&f.includes('bone'));if((v.answer==='dig')!==mz)bad(name,'dig answer disagrees');if(V.labData(c,H,v.claim).age>.05)bad(name,'claim bone must be C-14 datable')}}))}
+for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.cap;G.opts.l2=lv>1;if(V.static){lv===4?checkL4(V):checkL3(V);continue}
  V.chal.forEach((c,i)=>{const name=`L${lv} Make this ${i}`,H=mk(c,cap,name);count++;if(c.length-1>cap)bad(name,'too many events');
   const cl=G.clarity(H);if(cl.length)bad(name,'clarity',cl);const s=swaps(c,H);if(s.length)bad(name,'swaps give the same picture',s)});
  V.order.forEach((o,i)=>{const c=o.spec,name=`L${lv} Put it in order ${i}`,H=mk(c,cap,name);count++;if(c.length-1>cap)bad(name,'too many events');
