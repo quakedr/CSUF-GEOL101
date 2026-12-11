@@ -16,8 +16,13 @@ Reviewers: add `#unlock-all` to the end of the link to open every part without p
 
 - `history-builder/index.html`: the page students see (layout, buttons, drawing).
 - `history-builder/engine.js`: the geology shared by every level: how each event changes the cross-section, the rules, the wording and the checks.
-- `history-builder/level1.js`: Level 1 data: the 5-event cap, the "Make this" targets, the "Put it in order" cases and the "Build the term" list. New levels get their own file.
-- `history-builder/tests/run-tests.js`: run `node history-builder/tests/run-tests.js` after every change. It checks that every built-in case follows the rules and has exactly one correct order, that each term check works, and that 300 random builds run without errors.
+- `history-builder/level1.js`: Level 1 data: the 5-event cap, the "Make this" targets, the "Put it in order" cases and the "Build the term" list.
+- `history-builder/level2.js`: Level 2 data: 7 events, new events (sill, chosen fault and fold types), rock variety, 10 terms, and ordering cases with "can't tell" pairs. New levels get their own file.
+- `history-builder/tests/run-tests.js`: run `node history-builder/tests/run-tests.js` after every change. It checks, for every level, that each built-in case follows the rules and the clarity rule, that only the declared "can't tell" pairs can swap, that each term check works, and that 300 random builds run without errors.
+
+## Level 2 (unlocks after Level 1)
+
+Unlocks when every Level 1 part is done and "Put it in order" is solved on the first check twice in a row. Tabs: Build (with a "Make this" challenge button), Build the term (10 terms), Name the rocks (legend reading with a word bank), Put it in order (with "can't tell which came first" links). Rock names are highlighted next to unit letters; faults show the hanging wall and footwall.
 
 ## Level 1 design decisions
 

@@ -2,8 +2,8 @@
    Every case must pass GH.clarity() and have exactly one correct order: run tests/run-tests.js after any change. */
 (function(G){
 const {older,adjTo,between,isLay}=G;
-G.LEVEL={id:1,name:'Level 1 warm-up',cap:5,wordsToUnlock:4};
-G.CHAL=[
+const LV={id:1,name:'Level 1 warm-up',cap:5,wordsToUnlock:4};
+LV.chal=[
  [{t:'base'},{t:'dep',r:2},{t:'dep',r:3},{t:'dike'},{t:'erode'},{t:'dep',r:4}],
  [{t:'base'},{t:'dep',r:4},{t:'dep',r:2},{t:'tilt',a:-18},{t:'erode'},{t:'dep',r:5}],
  [{t:'base'},{t:'dep',r:3},{t:'dep',r:2},{t:'plut',h:3,xp:60},{t:'erode'},{t:'dep',r:4}],
@@ -11,13 +11,13 @@ G.CHAL=[
  [{t:'base'},{t:'dep',r:2},{t:'dep',r:3},{t:'fault',kind:'n',dir:1,x0:84},{t:'erode'},{t:'dep',r:4}],
  [{t:'base'},{t:'dep',r:4},{t:'dep',r:3},{t:'fold',kind:'a'},{t:'erode'},{t:'dep',r:2}],
  [{t:'base'},{t:'dep',r:2},{t:'ash'},{t:'dep',r:3},{t:'dike'},{t:'erode'}]];
-G.ORDER=[
+LV.order=[
  [{t:'base'},{t:'dep',r:3},{t:'dep',r:2},{t:'fault',kind:'r',dir:-1,x0:76},{t:'erode'},{t:'dep',r:5}],
  [{t:'base'},{t:'plut'},{t:'dike'},{t:'erode'},{t:'dep',r:2},{t:'dep',r:3}],
  [{t:'base'},{t:'dep',r:4},{t:'dep',r:2},{t:'fold',kind:'s'},{t:'erode'},{t:'lava',xv:60}],
  [{t:'base'},{t:'dep',r:2},{t:'lava',xv:30},{t:'dep',r:3},{t:'tilt',a:18},{t:'erode'}],
  [{t:'base'},{t:'dep',r:3},{t:'dike'},{t:'erode'},{t:'ash'},{t:'dep',r:2}]];
-G.TASKS=[
+LV.tasks=[
  {id:'ang',term:'an angular unconformity',chk(H,A){for(let l=0;l<H.length;l++){if(H[l].t!=='dep')continue;for(let i=0;i<l;i++)if(H[i].t==='dep'&&adjTo(A,i,l)&&between(H,i,l,['tilt','fold'])&&between(H,i,l,['erode']))return true}return false},
   miss:'An angular unconformity needs layers that were tilted or folded, then eroded, with a new layer deposited on top of them.'},
  {id:'non',term:'a nonconformity',chk(H,A){for(let l=0;l<H.length;l++){if(H[l].t!=='dep')continue;if(older(A,l).some(u=>u>=0&&(H[u].rock===6||H[u].rock===7)&&(H[u].pre||between(H,u,l,['erode']))))return true}return false},
@@ -32,4 +32,6 @@ G.TASKS=[
   miss:'Make a fault, then erode the land and lay a new layer on top. The fault should stop at the erosion surface, so the top layer is not offset.'},
  {id:'lava',term:'a lava flow with a sedimentary layer deposited on it',chk(H,A){return H.some((e,v)=>e.t==='lava'&&H.some((d,l)=>l>v&&d.t==='dep'&&adjTo(A,v,l)))},
   miss:'Erupt a lava flow, then deposit sediment directly on top of it.'}];
+LV.order=LV.order.map(spec=>({spec,amb:[]}));
+G.LEVELS[1]=LV;G.LEVEL=LV;G.CHAL=LV.chal;G.ORDER=LV.order.map(o=>o.spec);G.TASKS=LV.tasks;
 })(GH);
