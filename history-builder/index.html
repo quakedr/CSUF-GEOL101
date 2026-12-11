@@ -61,7 +61,7 @@ button[aria-disabled=true]{opacity:.5}
 mark.rn{background:#fff0a0;color:#13202d;border-radius:4px;padding:0 3px;font-weight:700}
 </style>
 <nav class="band" style="padding-top:4px;padding-bottom:4px" aria-label="Levels and parts">
- <div class="tabs" id="levels"><button data-level="1" aria-pressed="true">Level 1 · warm-up</button><button data-level="2" aria-pressed="false">Level 2</button><span class="lock">Level 3 (coming)</span></div>
+ <div class="tabs" id="levels"><button data-level="1" aria-pressed="true">Level 1 · warm-up</button><button data-level="2" aria-pressed="false">Level 2</button><button data-level="3" aria-pressed="false">Level 3 · ages</button><span class="lock">Level 4 (coming)</span></div>
  <div class="tabs" id="tabs" style="margin-top:8px"></div>
  <div class="mut" id="prog" aria-live="polite" style="margin-top:6px"></div>
 </nav>
@@ -75,6 +75,7 @@ mark.rn{background:#fff0a0;color:#13202d;border-radius:4px;padding:0 3px;font-we
 #cvArea{grid-area:cv}#ctl{grid-area:ctl}#side{grid-area:side}
 .pane{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .cvs{display:grid;gap:12px}.m-chal .cvs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+div.key{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 2px 0;font-size:15px;color:#13202d}div.key .kh{font-weight:700;color:#00274C}div.key .ki{display:inline-flex;align-items:center;gap:5px}div.key .ki b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid #1e2228;background:#fff;color:#00274C;font-size:13px}
 canvas.xs{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1px solid var(--line);background:#dcebf5}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mut);margin-top:8px}
 .key i{display:inline-block;width:22px;height:4px;vertical-align:4px;margin-right:6px}
@@ -85,8 +86,8 @@ canvas.xs{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1p
 <main class="band stage" style="padding-top:8px">
  <section id="cvArea" class="pane" aria-label="Cross-section">
   <div class="cvs">
-   <div id="tgtWrap" hidden><h3>Target: rebuild this</h3><canvas class="xs" id="cvT" role="img" aria-label="Target cross-section"></canvas></div>
-   <div><h3 id="myTitle">Your cross-section</h3><canvas class="xs" id="cvM" role="img" aria-label="Your cross-section"></canvas></div>
+   <div id="tgtWrap" hidden><h3>Target: rebuild this</h3><canvas class="xs" id="cvT" role="img" aria-label="Target cross-section"></canvas><div class="key" id="key-cvT" hidden></div></div>
+   <div><h3 id="myTitle">Your cross-section</h3><canvas class="xs" id="cvM" role="img" aria-label="Your cross-section"></canvas><div class="key" id="key-cvM" hidden></div><div id="histBox" hidden style="margin-top:12px;font-size:15px"></div></div>
   </div>
   <div class="key"><span><i style="background:#1e2228"></i>Contact between rocks</span><span><i style="background:#D55E00;height:5px"></i>Erosion surface (once buried, an unconformity)</span><span><i style="background:#111;height:3px"></i>Fault</span><span><i style="background:#8a4a32;height:6px;opacity:.7"></i>Baked zone</span><span>Letters name the rock units</span></div>
   <div class="tl" id="tl">
@@ -159,6 +160,7 @@ canvas.xs{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1p
   </div>
   <div id="ordPanel" hidden></div>
   <div id="namesPanel" hidden></div>
+  <div id="l3Panel" hidden></div>
  </section>
 
 <style>
@@ -195,6 +197,7 @@ td .sw{width:24px;height:24px;display:inline-block;vertical-align:middle}
 <script src="engine.js"></script>
 <script src="level1.js"></script>
 <script src="level2.js"></script>
+<script src="level3.js"></script>
 
 
 <script>
@@ -205,16 +208,17 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const POOL='KMPRTWXNGHJLQSUVYZ'.split('');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const ALL=location.hash==='#unlock-all';
+const ALL=location.hash==='#unlock-all'||(location.protocol!=='file:'&&!/github\.io$/.test(location.hostname));  /* the claude.ai preview opens with every level unlocked; the GitHub student page does not */
 /* progress, one record per level (Level 1 keeps its original key) */
-const KEY={1:'ghb-prog',2:'ghb-prog2'},PROG={};
-for(const lv of[1,2]){PROG[lv]={builds:0,chal:false,words:[],order:false,streak:0,names:0};try{Object.assign(PROG[lv],JSON.parse(localStorage.getItem(KEY[lv])||'{}'))}catch(e){}if(!Array.isArray(PROG[lv].words))PROG[lv].words=[]}
+const KEY={1:'ghb-prog',2:'ghb-prog2',3:'ghb-prog3'},PROG={};
+for(const lv of[1,2,3]){PROG[lv]={builds:0,chal:false,words:[],order:false,streak:0,names:0,fossil:0,clock:0,hunt:0,time:0,warm:false,fwarm:false};try{Object.assign(PROG[lv],JSON.parse(localStorage.getItem(KEY[lv])||'{}'))}catch(e){}if(!Array.isArray(PROG[lv].words))PROG[lv].words=[]}
 const save=()=>{try{localStorage.setItem(KEY[st.lv],JSON.stringify(prog))}catch(e){}};
 let LV=G.LEVELS[1],prog=PROG[1],CAP=LV.cap;
 const st={lv:1,mode:'build',H:[],pool:shuffle(POOL),counted:false,tgt:null,tgtSpecs:null,ci:-1,ord:null,anim:0,task:0,tried:false,nm:null};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const nStu=()=>Math.max(0,st.H.length-1);
 const l1done=()=>{const p=PROG[1];return p.builds>=2&&p.chal&&p.words.length>=G.LEVELS[1].tasks.length&&p.streak>=2};
+const l2done=()=>{const p=PROG[2];return(p.builds>=1||p.chal)&&p.words.length>=G.LEVELS[2].tasks.length&&p.streak>=2};
 function fresh(avoid){st.arrows=null;st.pool=shuffle(POOL).filter(l=>!(avoid||[]).includes(l));st.H=[];const e=G.commit(st.H,{t:'base',r:st.lv>1?pick([6,11]):6},st.pool.shift());e.info=G.describe(st.H,0,G.analyze(st.H,1));st.counted=false}
 
 /* drawing */
@@ -264,7 +268,8 @@ function render(cv,H,k,lo,o){o=o||{};
  for(let j=0;j<N;j++)if(ln[j]===2){const px=j%w,py=(j/w)|0;for(let dy=-t;dy<=t;dy++)for(let dx=-t;dx<=t;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q4=(Y*w+X)*4;d[q4]=213;d[q4+1]=94;d[q4+2]=0}}
  ctx.putImageData(img,0,0);
  if(lo)return;
- const rad=Math.round(11*dpr),named=o.names!==false&&st.lv>1;ctx.textAlign='center';ctx.textBaseline='middle';
+ cv._E=E;
+ const rad=Math.round(11*dpr),named=false,keyed=o.names!==false&&st.lv>1,keyItems=[];ctx.textAlign='center';ctx.textBaseline='middle';
  const names=[],boxes=[],hit=(x,y,bw,bh)=>boxes.some(b=>Math.abs(b[0]-x)<(b[2]+bw)/2&&Math.abs(b[1]-y)<(b[3]+bh)/2);
  for(let ev=0;ev<k;ev++){if(!H[ev].L)continue;const s=slot(ev)*3,c=cnt[s];if(c<rad*rad*.8)continue;const cx=cnt[s+1]/c,cy=cnt[s+2]/c;let best=null,bd=1e18;
   const want=H[ev].rock,rr=[rad+3,Math.round(rad*.6),1];
@@ -272,11 +277,13 @@ function render(cv,H,k,lo,o){o=o||{};
   for(const r of rr){const cand=[];for(let py=r;py<h-r;py+=3)for(let px=r;px<w-r;px+=3){const j=py*w+px;if(E[j]!==ev||RK[j]!==want)continue;
     if(E[j-r]!==ev||E[j+r]!==ev||E[j-r*w]!==ev||E[j+r*w]!==ev)continue;cand.push([px,py,(px-cx)**2+(py-cy)**2])}
    if(cand.length){cand.sort((a,b)=>a[2]-b[2]);best=(cand.find(c=>!hit(c[0],c[1],bw0,bh0))||cand[0]).slice(0,2);break}}
-  if(!best)continue;names.push(G.un(H,ev));
+  if(!best)continue;names.push(G.un(H,ev));keyItems.push([H[ev].L,R[H[ev].rock].n+(H[ev].t==='dike'?' (dike)':H[ev].t==='sill'?' (sill)':H[ev].t==='lava'?' (lava flow)':H[ev].t==='ash'?' (volcanic ash)':'')]);
   if(named){const tx=R[H[ev].rock].n+' '+H[ev].L;boxes.push([best[0],best[1],pillW(ctx,tx,dpr),21*dpr]);pill(ctx,best[0],best[1],tx,dpr,'#fff0a0','#13202d');continue}
   boxes.push([best[0],best[1],rad*2,rad*2]);
   ctx.font=`800 ${Math.round(14*dpr)}px "Public Sans",sans-serif`;
   ctx.beginPath();ctx.arc(best[0],best[1],rad,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=Math.max(1,dpr*1.2);ctx.strokeStyle='#1e2228';ctx.stroke();ctx.fillStyle='#00274C';ctx.fillText(H[ev].L,best[0],best[1]+dpr*.5)}
+ {const kd=document.getElementById('key-'+cv.id);if(kd){kd.hidden=!keyed;if(keyed){keyItems.sort((a,b)=>a[0].localeCompare(b[0]));kd.innerHTML='<span class="kh">Key</span>'+keyItems.map(([L,n])=>`<span class="ki"><b>${L}</b>${n}</span>`).join('')}}}
+ if(o.fossils)drawFossils(ctx,o,E,RK,w,h,dpr,boxes,hit);
  /* Level 2: label the hanging wall and footwall of each fault */
  if(st.lv>1&&o.walls!==false){for(let f=0;f<k;f++){if(H[f].t!=='fault')continue;const pts=[];for(let j=0;j<N;j+=2)if(FL[j]===f)pts.push([j%w,(j/w)|0]);if(pts.length<20)continue;
   pts.sort((a,b)=>a[1]-b[1]);const half=pts.length>>1,mx=a=>a.reduce((s,p)=>s+p[0],0)/a.length,right=mx(pts.slice(half))>mx(pts.slice(0,half)),off=62*dpr,bh=21*dpr;
@@ -299,27 +306,29 @@ window.GHpreview=(specs,cv,lv)=>{if(lv)setLevel(lv,true);const H=GH.build(specs,
 const msg=(html,kind)=>{const m=$('#msg');m.className='msg '+(kind||'tip');m.innerHTML=html};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RN=[...new Set([...Object.values(R).map(r=>r.n),...Object.values(G.BAKE)])].filter(n=>n!=='unnamed base rock');
-const hlRe=new RegExp('\\b('+RN.join('|')+')\\b','g');
+const hlRe=new RegExp('\\b('+RN.join('|')+')\\b','gi');
 const hl=h=>st.lv>1&&st.mode!=='names'?h.replace(hlRe,'<mark class="rn">$1</mark>'):h;
 const cvM=$('#cvM'),cvT=$('#cvT');
-function redraw(){if(st.mode==='order'){if(st.ord)render(cvM,st.ord.view,st.ord.k)}else if(st.mode==='names'){if(st.nm)render(cvM,st.nm.T,st.nm.T.length,false,{names:false,walls:false})}else render(cvM,st.H,Math.min(st.H.length,+$('#scrub').value));if(st.mode==='chal'&&st.tgt)render(cvT,st.tgt,st.tgt.length)}
-const TABS={1:[['build','Build'],['chal','Make this'],['words','Build the term'],['order','Put it in order']],2:[['build','Build'],['words','Build the term'],['order','Put it in order']]};
+function redraw(){if(isL3(st.mode)){if(st.mode==='fossil'&&fwOn()){fwInit();render(cvM,st.fw.H,st.fw.H.length,false,{fossils:FW.fossils});return}if(st.c3)render(cvM,st.c3.H,st.c3.H.length,false,{fossils:st.mode==='fossil'||st.mode==='time'?st.c3.c.fossils:{},org:st.c3.org});return}if(st.mode==='order'){if(st.ord)render(cvM,st.ord.view,st.ord.k)}else if(st.mode==='names'){if(st.nm)render(cvM,st.nm.T,st.nm.T.length,false,{names:false,walls:false})}else render(cvM,st.H,Math.min(st.H.length,+$('#scrub').value));if(st.mode==='chal'&&st.tgt)render(cvT,st.tgt,st.tgt.length)}
+const TABS={1:[['build','Build'],['chal','Make this'],['words','Build the term'],['order','Put it in order']],2:[['build','Build'],['words','Build the term'],['order','Put it in order']],3:[['fossil','Fossil ages'],['clock','Radiometric clocks'],['hunt','Sample hunt'],['time','Timeline']]};
 const tabOf=m=>m==='chal'&&st.lv>1?'build':m;
-function locked(m){if(ALL)return false;if(st.lv===1)return m==='chal'?prog.builds<2&&!prog.chal:m==='words'?!prog.chal:m==='order'?prog.words.length<LV.wordsToUnlock:false;
+function locked(m){if(ALL)return false;if(st.lv===3)return m==='clock'?prog.fossil<2:m==='hunt'?prog.clock<2:m==='time'?prog.hunt<2:false;if(st.lv===1)return m==='chal'?prog.builds<2&&!prog.chal:m==='words'?!prog.chal:m==='order'?prog.words.length<LV.wordsToUnlock:false;
  return m==='words'?prog.builds<1&&!prog.chal:m==='order'?prog.words.length<LV.wordsToUnlock:false}
-function progLine(){const p=[],T=LV.tasks.length;
- if(st.lv===1){p.push(prog.builds>=2||prog.chal?'Build: done':`Builds finished: ${prog.builds} of 2 (unlocks “Make this”)`);
+function progLine(){const p=[],T=(LV.tasks||[]).length;
+ if(st.lv===3){p.push(`Fossil ages: ${prog.fossil} solved`+(prog.fossil<2?' (2 unlock “Radiometric clocks”)':''));p.push(`Radiometric clocks: ${prog.clock} solved`+(prog.clock<2?' (2 unlock “Sample hunt”)':''));p.push(`Sample hunt: ${prog.hunt} solved`+(prog.hunt<2?' (2 unlock “Timeline”)':''));p.push(`Timeline: ${prog.time} solved`)}
+ else if(st.lv===1){p.push(prog.builds>=2||prog.chal?'Build: done':`Builds finished: ${prog.builds} of 2 (unlocks “Make this”)`);
   p.push(prog.chal?'Make this: done':'Make this: rebuild one target (unlocks “Build the term”)');
   p.push(`Build the term: ${prog.words.length} of ${T}`+(prog.words.length<LV.wordsToUnlock?` (${LV.wordsToUnlock} unlock “Put it in order”)`:''));
   p.push(`Put it in order: ${prog.streak||0} solved on the first check in a row`);
   p.push(l1done()?'Level 2 unlocked':'Level 2 unlocks when every part is done and 2 orders in a row are right on the first check')}
  else{p.push(prog.builds>=1||prog.chal?'Build: done':'Build: finish 1 build or 1 challenge (unlocks “Build the term”)');
   p.push(`Build the term: ${prog.words.length} of ${T}`+(prog.words.length<LV.wordsToUnlock?` (${LV.wordsToUnlock} unlock “Put it in order”)`:''));
-  p.push(`Put it in order: ${prog.streak||0} solved on the first check in a row`)}
+  p.push(`Put it in order: ${prog.streak||0} solved on the first check in a row`);
+  p.push(l2done()?'Level 3 unlocked':'Level 3 unlocks when every Level 2 part is done and 2 orders in a row are right on the first check')}
  $('#prog').textContent=p.join(' · ');
  $('#tabs').innerHTML=TABS[st.lv].map(([m,l],i)=>`<button data-mode="${m}" aria-pressed="${tabOf(st.mode)===m}" aria-disabled="${locked(m)}">${i+1} · ${l}</button>`).join('');
  $$('#tabs [data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
- $$('#levels [data-level]').forEach(b=>{const lv=+b.dataset.level;b.setAttribute('aria-pressed',lv===st.lv);b.setAttribute('aria-disabled',lv===2&&!ALL&&!l1done())})}
+ $$('#levels [data-level]').forEach(b=>{const lv=+b.dataset.level;b.setAttribute('aria-pressed',lv===st.lv);b.setAttribute('aria-disabled',!ALL&&((lv===2&&!l1done())||(lv===3&&!l2done())))})}
 function refresh(){if(st.eOpen)return;
  const H=st.H,n=nStu(),rs=G.rules(H,CAP);
  $('#gStart').hidden=n>0;
@@ -501,16 +510,222 @@ function checkOrder(){const o=st.ord,seq=o.items.map(c=>c.i),tg=G.grid(o.T),firs
  const all=o.items.length,win=okOrder&&nr===all&&linkOk;
  if(first){prog.streak=win?(prog.streak||0)+1:0;save()}
  if(win){o.solved=true;prog.order=true;save();progLine();lockReplay(false);drawOrder();o.items.forEach((c,j)=>{document.querySelector(`[data-fb="${j}"]`).innerHTML='<b style="color:var(--green)">✓</b>'});
-  const unlocked=st.lv===1&&first&&l1done()&&!ALL;msg(`<b>Order and reasons all correct${first?' on the first check':''}.</b> ${first?`That makes ${prog.streak} in a row. `:''}${unlocked?'<b>Level 2 is unlocked!</b> ':''}Press <b>Watch it form</b> to see the history play out, or try a new cross-section.`,'ok')}
+  const unlocked=first&&!ALL&&((st.lv===1&&l1done())||(st.lv===2&&l2done()));msg(`<b>Order and reasons all correct${first?' on the first check':''}.</b> ${first?`That makes ${prog.streak} in a row. `:''}${unlocked?`<b>Level ${st.lv+1} is unlocked!</b> `:''}Press <b>Watch it form</b> to see the history play out, or try a new cross-section.`,'ok')}
  else msg((okOrder?'<b>The order is right.</b> ':`<b>The order is not right yet.</b> ${pre?`Cards 1–${pre} are in place; look again at card ${pre+1}.`:'Start with card 1: which unit is the oldest?'} `)+`Reasons: ${nr} of ${all} correct.`+(okOrder&&missed?` ${missed===1?'One pair':missed+' pairs'} of neighboring cards can’t be told apart. Link them with “Can’t tell”.`:'')+(first?' (The first-check streak starts over.)':''),'no')}
 
+/* ===== Level 3 · ages ===== */
+const L3M=['fossil','clock','hunt','time'];
+const isL3=m=>L3M.includes(m);
+/* small fossil pictures, drawn on the cross-section and in the range chart */
+function icon(ctx,k,x,y,s){ctx.save();ctx.translate(x,y);ctx.lineWidth=Math.max(1.2,s*.16);ctx.strokeStyle='#1a1a1a';ctx.fillStyle='rgba(255,255,255,.92)';
+ ctx.beginPath();ctx.arc(0,0,s*1.15,0,7);ctx.fill();ctx.beginPath();
+ if(k==='amm'){for(let a=0;a<4*Math.PI;a+=.1){const r=s*.9*(a/(4*Math.PI))+s*.08;const px=Math.cos(a)*r,py=Math.sin(a)*r;a?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke()}
+ else if(k==='tri'){ctx.ellipse(0,0,s*.6,s*.9,0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(-s*.2,-s*.85);ctx.lineTo(-s*.2,s*.85);ctx.moveTo(s*.2,-s*.85);ctx.lineTo(s*.2,s*.85);for(let i=-2;i<=2;i++){ctx.moveTo(-s*.58,i*s*.3);ctx.lineTo(s*.58,i*s*.3)}ctx.stroke()}
+ else if(k==='bra'){ctx.moveTo(0,s*.75);ctx.arc(0,s*.75,s*1.3,-Math.PI*.82,-Math.PI*.18);ctx.closePath();ctx.stroke();ctx.beginPath();for(let i=-2;i<=2;i++){ctx.moveTo(0,s*.75);ctx.lineTo(Math.sin(i*.32)*s*1.25,s*.75-Math.cos(i*.32)*s*1.25)}ctx.stroke()}
+ else if(k==='cri'){for(let i=-1;i<=1;i++){ctx.beginPath();ctx.ellipse(0,i*s*.55,s*.55,s*.24,0,0,7);ctx.stroke()}}
+ else if(k==='bone'){ctx.moveTo(-s*.55,-s*.55);ctx.lineTo(s*.55,s*.55);ctx.stroke();for(const[a,b]of[[-.7,-.4],[-.4,-.7],[.7,.4],[.4,.7]]){ctx.beginPath();ctx.arc(a*s,b*s,s*.24,0,7);ctx.stroke()}}
+ else if(k==='tooth'){ctx.moveTo(-s*.6,-s*.5);ctx.quadraticCurveTo(0,-s*1,s*.6,-s*.5);ctx.lineTo(s*.45,s*.1);ctx.lineTo(s*.25,s*.8);ctx.lineTo(0,s*.2);ctx.lineTo(-s*.25,s*.8);ctx.lineTo(-s*.45,s*.1);ctx.closePath();ctx.stroke()}
+ else if(k==='for'){for(const[a,b,r]of[[0,0,.38],[.42,.2,.28],[.2,-.42,.24],[-.3,-.3,.2]]){ctx.beginPath();ctx.arc(a*s,b*s,r*s,0,7);ctx.stroke()}}
+ else if(k==='char'){ctx.fillStyle='#161616';ctx.moveTo(-s*.7,-s*.2);ctx.lineTo(-s*.2,-s*.6);ctx.lineTo(s*.5,-s*.4);ctx.lineTo(s*.75,s*.15);ctx.lineTo(s*.1,s*.6);ctx.lineTo(-s*.55,s*.35);ctx.closePath();ctx.fill()}
+ ctx.restore()}
+const ICON={};for(const k of['amm','tri','bra','cri','bone','tooth','for','char']){const c=document.createElement('canvas');c.width=c.height=40;icon(c.getContext('2d'),k,20,20,14);ICON[k]=c.toDataURL()}
+function drawFossils(ctx,o,E,RK,w,h,dpr,boxes,hit){const s=10*dpr,r=Math.round(12*dpr),items=[];
+ for(const ev in o.fossils)items.push([+ev,o.fossils[ev].map(id=>G.LEVELS[3].FOSSILS[id].k)]);for(const ev of o.org||[])items.push([ev,['char','char']]);
+ for(const[ev,ks]of items){const cand=[];for(let py=r;py<h-r;py+=5)for(let px=r;px<w-r;px+=5){const j=py*w+px;if(E[j]!==ev)continue;if(E[j-r]!==ev||E[j+r]!==ev||E[j-r*w]!==ev||E[j+r*w]!==ev)continue;if(!hit(px,py,s*2.6,s*2.6))cand.push([px,py])}
+  if(!cand.length)continue;cand.sort((a,b)=>a[0]-b[0]);const pts=ks.length>1&&cand.length>1?[cand[Math.floor(cand.length*.22)],cand[Math.floor(cand.length*.78)]]:[cand[cand.length>>1]];
+  pts.forEach((p,q)=>{icon(ctx,ks[q]||ks[0],p[0],p[1],s);boxes.push([p[0],p[1],s*2.6,s*2.6])})}}
+/* the current Level 3 case */
+const fmtA=(a,u)=>u==='years'?Math.round(a).toLocaleString('en-US'):(a>=100?Math.round(a):Math.round(a*10)/10).toLocaleString('en-US');
+function newCase(keep){const V=G.LEVELS[3],cs=V.cases;let ci=Math.floor(Math.random()*cs.length);if(st.c3&&cs.length>1&&!keep)while(ci===st.c3.ci)ci=Math.floor(Math.random()*cs.length);if(keep&&st.c3)ci=st.c3.ci;
+ const c=cs[ci],H=G.build(c.spec,shuffle(POOL).slice(0,10)),A=G.analyze(H,H.length);H.forEach((e,i)=>{if(e.t==='erode')G.describe(H,i,G.analyze(H,i+1))});
+ st.c3={ci,c,H,A,org:new Set(c.spec.map((s,i)=>s.org?i:-1).filter(i=>i>=0)),solved:false,samples:[],place:{},sel:null,checks:0};drawL3();redraw()}
+const ename=(H,i)=>{const e=H[i];return e.L?G.un(H,i):e.t==='fault'?'the fault':e.t==='fold'?'the folding':e.t==='tilt'?'the tilting':'the erosion'};
+const chipName=(H,i)=>{const e=H[i],n=e.L?G.un(H,i):'',cp=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ return e.t==='dep'?`${cp(n)} deposited`:e.t==='ash'?`${cp(n)}: ash fell`:e.t==='lava'?`${cp(n)} erupted`:e.t==='dike'||e.t==='sill'||e.t==='plut'?`${cp(n)} intruded`:e.t==='fault'?'Faulting':e.t==='fold'?'Folding':e.t==='tilt'?'Tilting':(()=>{for(let j=i+1;j<H.length;j++)if(['dep','ash','lava'].includes(H[j].t))return`Erosion (wavy surface beneath ${G.un(H,j)})`;return'Erosion of today’s land surface'})()};
+const num=v=>{const s=String(v).replace(/,/g,'').trim();return s===''?NaN:+s};
+const okMark='<b style="color:var(--green)">✓</b> ';
+function l3done(tab){const first=!st.c3.solved;st.c3.solved=true;if(first){prog[tab]=(prog[tab]||0)+1;save();progLine()}}
+function drawL3(){const m=st.mode,p=$('#l3Panel');if(!st.c3)return;if(m!=='time')$('#histBox').hidden=true;({fossil:drawFossilTab,clock:drawClockTab,hunt:drawHuntTab,time:drawTimeTab})[m](p);hl&&p.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML))}
+
+/* --- Tab 1: fossil ages --- */
+function rangeChart(sel,cc,noOv,Wd){const V=G.LEVELS[3],c=cc||st.c3.c,ids=[...new Set(Object.values(c.fossils).flat())].sort((a,b)=>V.FOSSILS[b].old-V.FOSSILS[a].old);
+ const olds=ids.map(i=>V.FOSSILS[i].old),youngs=ids.map(i=>V.FOSSILS[i].young),hi=Math.ceil((Math.max(...olds)+10)/10)*10,lo=Math.max(0,Math.floor((Math.min(...youngs)-10)/10)*10);
+ const W=Wd||520,L=Wd?118:138,Rr=12,top=50,rowH=34,Hh=top+ids.length*rowH+30,X=a=>L+(hi-a)/(hi-lo)*(W-L-Rr),step=(hi-lo)>200?50:(hi-lo)>80?20:10;
+ let g='';for(const[nm,o,y]of V.PERIODS){const a=Math.min(o,hi),b=Math.max(y,lo);if(a<=b)continue;g+=`<rect x="${X(a)}" y="${top-8}" width="${X(b)-X(a)}" height="${Hh-top-22}" fill="${V.PERIODS.indexOf(V.PERIODS.find(z=>z[0]===nm))%2?'#eef2f7':'#f8fafc'}"/>`;if(X(b)-X(a)>46)g+=`<text x="${(X(a)+X(b))/2}" y="${top-14}" text-anchor="middle" font-size="13" fill="#4d5a68">${nm}</text>`}
+ for(let a=Math.ceil(lo/step)*step;a<=hi;a+=step)g+=`<line x1="${X(a)}" x2="${X(a)}" y1="${top-8}" y2="${Hh-24}" stroke="#d2d8e0"/><text x="${X(a)}" y="${Hh-8}" text-anchor="middle" font-size="14" fill="#4d5a68">${a}</text>`;
+ const lay=sel!=null?c.fossils[sel]:null,ov=lay?V.overlap(c,sel):null;
+ if(ov&&!noOv)g+=`<rect x="${X(ov.old)}" y="${top-8}" width="${X(ov.young)-X(ov.old)}" height="${Hh-top-22}" fill="#fff0a0" stroke="#b8a200" stroke-dasharray="4 3"/>`;
+ ids.forEach((id,r)=>{const f=V.FOSSILS[id],y=top+r*rowH,on=lay&&lay.includes(id);g+=`<image href="${ICON[f.k]}" x="2" y="${y+2}" width="24" height="24"/><text x="30" y="${y+21}" font-size="14" fill="#13202d" font-weight="${on?700:400}">${esc(f.n)}</text><rect x="${X(f.old)}" y="${y+6}" width="${X(f.young)-X(f.old)}" height="16" rx="4" fill="${on?'#00274C':'#a8b2be'}"/><text x="${X(f.old)-4}" y="${y+20}" text-anchor="end" font-size="13" fill="#4d5a68">${f.old}</text><text x="${X(f.young)+4}" y="${y+20}" font-size="13" fill="#4d5a68">${f.young}</text>`});
+ return`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Fossil range chart: ${ids.map(id=>`${V.FOSSILS[id].n} lived from ${V.FOSSILS[id].old} to ${V.FOSSILS[id].young} million years ago`).join('; ')}." style="background:#fff;border:1px solid var(--line);border-radius:8px;font-family:'Public Sans',sans-serif">${g}<text x="${W-Rr}" y="${top-32}" text-anchor="end" font-size="13" fill="#4d5a68">millions of years ago (older ← → younger)</text></svg>`}
+const NIN="width:6.5em;font:16px 'Public Sans',sans-serif;min-height:44px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)";
+function drawFossilTab(p){if(fwOn()){drawFossilWarm(p);return}const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,f=c.fq;o.sel=o.sel??f.layers[0];
+ p.innerHTML=`<div style="text-align:right;margin-bottom:4px"><button id="fwRedo" style="min-height:36px">Redo the two-fossil warm-up</button></div><h3>Fossil ages</h3><p class="mut">Each fossil lived only during the time its bar covers. A layer formed while <b>all</b> of its fossils were alive: where their bars overlap. Tap a layer to light up its fossils.</p>
+ <div class="tabs" style="margin-bottom:8px">${f.layers.map(i=>`<button data-lay="${i}" aria-pressed="${o.sel===i}" class="hlme">${esc(G.un(H,i))}</button>`).join('')}</div>${rangeChart(o.sel)}
+ <ol class="story" style="margin-top:12px">${f.layers.map(i=>`<li style="counter-increment:s"><div><span class="hlme">How old is <b>${esc(G.un(H,i))}</b>?</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">From <input data-fo="${i}" inputmode="decimal" style="${NIN}" aria-label="Oldest age of ${esc(G.un(H,i))} in millions of years"> to <input data-fy="${i}" inputmode="decimal" style="${NIN}" aria-label="Youngest age of ${esc(G.un(H,i))} in millions of years"> million years ago</div><div class="clue" data-ffb="${i}"></div></div></li>`).join('')}
+ <li><div><span class="hlme">${esc(ename(H,f.event).replace(/^./,x=>x.toUpperCase()))} affected ${esc(G.un(H,f.below))} but not ${esc(G.un(H,f.above))}. <b>When did it happen?</b></span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">Between <input id="feo" inputmode="decimal" style="${NIN}" aria-label="Older limit in millions of years"> and <input id="fey" inputmode="decimal" style="${NIN}" aria-label="Younger limit in millions of years"> million years ago</div><div class="clue" id="fefb"></div></div></li></ol>
+ <div class="acts" style="margin-top:10px"><button class="pri" id="fCheck">Check my ages</button><button id="fNew">New cross-section</button></div>`;
+ p.querySelectorAll('[data-lay]').forEach(b=>b.addEventListener('click',()=>{const keep=[...p.querySelectorAll('input')].map(x=>[x.dataset.fo??x.dataset.fy??x.id,x.dataset.fo?'o':x.dataset.fy?'y':'',x.value]);o.sel=+b.dataset.lay;drawFossilTab(p);keep.forEach(([k,t,v])=>{const el=t==='o'?p.querySelector(`[data-fo="${k}"]`):t==='y'?p.querySelector(`[data-fy="${k}"]`):p.querySelector('#'+k);if(el)el.value=v});p.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML));const n=p.querySelector(`[data-lay="${b.dataset.lay}"]`);if(n)n.focus()}));
+ $('#fwRedo').addEventListener('click',()=>{st.fwRedo=true;drawL3();redraw();msg('The warm-up: one layer, two fossils.','tip')});
+ $('#fCheck').addEventListener('click',checkFossil);$('#fNew').addEventListener('click',()=>{newCase();msg('A new cross-section. Tap a layer to see its fossils.','tip')})}
+/* warm-up: one layer, two overlapping fossils. Shown until done once per browser (Redo button brings it back). */
+const FW={fossils:{1:['A1','A2']},old:190,young:180};
+const fwOn=()=>!prog.fwarm||st.fwRedo;
+function fwInit(){if(!st.fw)st.fw={H:G.build([{t:'base',r:6},{t:'dep',r:4,th:22}],shuffle(POOL).slice(0,2)),show:false}}
+function drawFossilWarm(p){fwInit();const V=G.LEVELS[3],H=st.fw.H,K=G.un(H,1),FA=V.FOSSILS.A1,FB=V.FOSSILS.A2;
+ p.innerHTML=`<div class="task"><div class="big" style="font-size:18px">Warm-up: two fossils</div>
+ <p class="hlme" style="margin:6px 0">${esc(K).replace(/^./,x=>x.toUpperCase())} holds two kinds of fossils: <b>${FA.n}</b> and <b>${FB.n}</b>. Each bar shows when that animal was alive.</p>
+ <p style="margin:6px 0">Both animals were buried in the same layer, so the layer formed at a time when <b>both</b> were alive.</p>
+ <div id="fwChart">${rangeChart(1,FW,!st.fw.show,380)}</div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span class="hlme">${esc(K).replace(/^./,x=>x.toUpperCase())} formed from</span> <input id="fwO" inputmode="decimal" style="${NIN}" aria-label="Oldest age in millions of years"> to <input id="fwY" inputmode="decimal" style="${NIN}" aria-label="Youngest age in millions of years"> million years ago</div>
+ <div class="acts" style="margin-top:10px"><button class="pri" id="fwC">Check</button><button id="fwS">Show where both were alive</button>${prog.fwarm?'<button id="fwX">Back to the cross-sections</button>':''}</div><div class="clue" id="fwFb" aria-live="polite"></div></div>`;
+ const show=()=>{st.fw.show=true;$('#fwChart').innerHTML=rangeChart(1,FW,false,380)};
+ $('#fwS').addEventListener('click',()=>{show();$('#fwFb').innerHTML='The yellow band is the time when <b>both</b> bars are there. Read its two edges on the time axis.'});
+ if($('#fwX'))$('#fwX').addEventListener('click',()=>{st.fwRedo=false;drawL3();redraw()});
+ $('#fwC').addEventListener('click',()=>{const a=num($('#fwO').value),b=num($('#fwY').value),fb=$('#fwFb');if(isNaN(a)||isNaN(b)){fb.textContent='Enter both ages.';return}
+  const o=Math.max(a,b),y=Math.min(a,b),near=(u,v)=>Math.abs(u-v)<=1;
+  if(near(o,FW.old)&&near(y,FW.young)){show();const first=!prog.fwarm;prog.fwarm=true;st.fwRedo=false;save();
+   fb.innerHTML=okMark+`${FW.old} to ${FW.young} million years ago: ${V.periodText(FW.old,FW.young)}. Before ${FW.old}, ${FB.n} didn’t exist yet; after ${FW.young}, ${FA.n} was gone. Only the overlap works.<div class="acts" style="margin-top:8px"><button class="pri" id="fwGo">${first?'Try a full cross-section':'Back to the cross-sections'}</button></div>`;
+   $('#fwGo').addEventListener('click',()=>{drawL3();redraw();msg('Same idea, more layers. Tap a layer to light up its fossils.','tip')});msg('<b>Warm-up done.</b>','ok');return}
+  fb.innerHTML=near(o,FA.old)&&near(y,FB.young)?`<b>Not quite.</b> ${FA.old} to ${FB.young} is when <b>at least one</b> of them was alive. At ${FA.old} million years ago, was ${FB.n} alive yet?`
+   :near(o,FA.old)&&near(y,FA.young)?`<b>Not quite.</b> That is only ${FA.n}’s bar. The layer also holds ${FB.n}, so it must fit inside that bar too.`
+   :near(o,FB.old)&&near(y,FB.young)?`<b>Not quite.</b> That is only ${FB.n}’s bar. The layer also holds ${FA.n}, so it must fit inside that bar too.`
+   :`<b>Not quite.</b> Find the stretch of time covered by <b>both</b> bars. Tap “Show where both were alive” for help.`})}
+function checkFossil(){const V=G.LEVELS[3],o=st.c3,c=o.c,f=c.fq;let ok=0,all=f.layers.length+1;
+ for(const i of f.layers){const a=num($(`[data-fo="${i}"]`).value),b=num($(`[data-fy="${i}"]`).value),fb=$(`[data-ffb="${i}"]`),ov=V.overlap(c,i);
+  if(isNaN(a)||isNaN(b)){fb.textContent='Enter both ages.';continue}const old=Math.max(a,b),young=Math.min(a,b);
+  if(Math.abs(old-ov.old)<=1&&Math.abs(young-ov.young)<=1){ok++;fb.innerHTML=okMark+`${ov.old} to ${ov.young} million years ago: ${V.periodText(ov.old,ov.young)}.`}
+  else fb.innerHTML=`<b>Not quite.</b> Find where <b>all</b> of this layer's fossil bars overlap: the overlap starts at the youngest of their starting ages and ends at the oldest of their ending ages.`}
+ const a=num($('#feo').value),b=num($('#fey').value),fb=$('#fefb'),lo=V.overlap(c,f.below),up=V.overlap(c,f.above);
+ if(isNaN(a)||isNaN(b))fb.textContent='Enter both ages.';else{const old=Math.max(a,b),young=Math.min(a,b);
+  if(old<=lo.old+1&&old>=lo.young-1&&young<=up.old+1&&young>=up.young-1){ok++;fb.innerHTML=okMark+`It happened after ${esc(G.un(o.H,f.below))} formed (${lo.old}–${lo.young} million years ago) and before ${esc(G.un(o.H,f.above))} (${up.old}–${up.young}): ${V.periodText(lo.young,up.old)}.`}
+  else fb.innerHTML=`<b>Not quite.</b> It is younger than the layer it affected and older than the layer that rests on top. Use the ages of those two layers as the limits.`}
+ if(ok===all){l3done('fossil');msg(`<b>All ${all} ages are right.</b> Fossils dated the layers, and the layers bracketed the event.`+(prog.fossil===2&&!ALL?' <b>Radiometric clocks</b> is unlocked.':''),'ok')}else msg(`<b>${ok} of ${all} right.</b> Read the hints and try again.`,'no')}
+
+/* --- Tab 2: radiometric clocks --- */
+function decaySVG(pc,m){const hl=Math.log2(100/pc),XS=[.2,.3,.5,.8,1,1.5,2,3,4,5,6,8],X=XS.find(x=>hl<=x*.8)||8,yMin=Math.max(0,Math.floor(100*Math.pow(.5,X)/5)*5-(X<=.3?0:5));
+ const W=470,Hh=290,L=58,Rr=14,T=16,B=50,px=x=>L+x/X*(W-L-Rr),py=y=>T+(100-y)/(100-yMin)*(Hh-T-B),mi=X<=.3?.01:X<=.8?.02:X<=1.5?.05:X<=4?.1:.25,ma=X<=.3?.05:X<=.8?.1:X<=1.5?.25:X<=4?.5:1,ymi=(100-yMin)<=20?1:5,yma=(100-yMin)<=20?5:10;
+ let g='';for(let x=0;x<=X+1e-9;x+=mi){const major=Math.abs(x/ma-Math.round(x/ma))<1e-6;g+=`<line x1="${px(x)}" x2="${px(x)}" y1="${T}" y2="${Hh-B}" stroke="${major?'#b9c3cf':'#e3e8ee'}"/>`;if(major)g+=`<text x="${px(x)}" y="${Hh-B+19}" text-anchor="middle" font-size="14" fill="#4d5a68">${+x.toFixed(2)}</text>`}
+ for(let y=yMin;y<=100;y+=ymi){const major=y%yma===0;g+=`<line x1="${L}" x2="${W-Rr}" y1="${py(y)}" y2="${py(y)}" stroke="${major?'#b9c3cf':'#e3e8ee'}"/>`;if(major)g+=`<text x="${L-6}" y="${py(y)+5}" text-anchor="end" font-size="14" fill="#4d5a68">${y}%</text>`}
+ let d='';for(let i=0;i<=120;i++){const x=X*i/120;d+=(i?'L':'M')+px(x).toFixed(1)+' '+py(100*Math.pow(.5,x)).toFixed(1)}
+ g+=`<path d="${d}" fill="none" stroke="#00274C" stroke-width="3"/><line x1="${L}" x2="${W-Rr}" y1="${py(pc)}" y2="${py(pc)}" stroke="#D55E00" stroke-width="2" stroke-dasharray="7 5"/><text x="${W-Rr-4}" y="${py(pc)-6}" text-anchor="end" font-size="15" font-weight="700" fill="#13202d">${pc.toFixed(1)}% left</text>
+  <text x="${(L+W-Rr)/2}" y="${Hh-8}" text-anchor="middle" font-size="15" fill="#13202d">Half-lives passed</text><text x="14" y="${(T+Hh-B)/2}" font-size="14" fill="#13202d" transform="rotate(-90 14 ${(T+Hh-B)/2})" text-anchor="middle">Parent left (${m==='U'?'U-235':'carbon-14'})</text>`;
+ return`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Decay curve of ${m==='U'?'uranium-235':'carbon-14'}: percent of parent left against half-lives passed, with a dashed line at ${pc.toFixed(1)} percent." style="background:#fff;border:1px solid var(--line);border-radius:8px;font-family:'Public Sans',sans-serif">${g}</svg>`}
+function simHTML(){return`<div class="task" id="sim"><div class="big" style="font-size:18px">Warm-up: the radioactive clock</div><p class="mut" style="margin:4px 0 8px">Each dot is a uranium-235 atom (dark). As time passes, atoms turn into lead (light), at random. Drag the time slider and watch.</p>
+ <canvas id="simCv" width="440" height="160" style="width:100%;max-width:440px;border:1px solid var(--line);border-radius:8px;background:#fff" role="img" aria-label="100 atoms; dark ones are parent uranium, light ones are daughter lead"></canvas>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0"><input type="range" id="simT" min="0" max="4" step=".05" value="0" style="flex:1 1 200px;accent-color:var(--navy);min-height:40px" aria-label="Time in half-lives"><span id="simR" aria-live="polite" style="font-size:15px"></span></div>
+ <label>About how many half-lives pass until only <b>one quarter</b> of the parent atoms are left? <input id="simA" inputmode="decimal" style="${NIN}"></label> <button id="simC">Check</button><div class="clue" id="simFb"></div></div>`}
+let SIM=null;
+function simInit(){if(!SIM)SIM=Array.from({length:100},()=>-Math.log2(1-Math.random()));const cv=$('#simCv');if(!cv)return;const draw=()=>{const t=+$('#simT').value,x=cv.getContext('2d');x.clearRect(0,0,440,160);let n=0;
+  SIM.forEach((th,i)=>{const on=th>t;if(on)n++;x.beginPath();x.arc(22+(i%20)*20.8,20+Math.floor(i/20)*30,8,0,7);x.fillStyle=on?'#00274C':'#d9dee5';x.fill();x.strokeStyle='#4d5a68';x.lineWidth=1;x.stroke()});
+  $('#simR').textContent=`Time: ${t.toFixed(2)} half-lives · parent atoms left: ${n} of 100`};$('#simT').addEventListener('input',draw);draw();
+ $('#simC').addEventListener('click',()=>{const v=num($('#simA').value),fb=$('#simFb');if(Math.abs(v-2)<=.15){prog.warm=true;save();fb.innerHTML=okMark+'Two half-lives: half are left after one, and half of that half (one quarter) after two. Real atoms decay at random, so the count on screen is close to, not exactly, 25.'}else fb.innerHTML='<b>Not quite.</b> After one half-life, half are left. What is half of a half?'})}
+function drawClockTab(p){const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,ids=Object.keys(c.dates).map(Number).filter(i=>i>0),q=c.cq;
+ const rep=i=>{const L=V.lab(c,i),what=L.m==='U'?`Zircon crystals from <b>${esc(G.un(H,i))}</b>: <b>${L.p.toFixed(1)}%</b> of the uranium-235 is left.`:`Charcoal in <b>${esc(G.un(H,i))}</b>: <b>${L.p.toFixed(1)}%</b> of the carbon-14 is left.`;
+  return`<li><div><div class="hlme">${what}</div>${decaySVG(L.p,L.m)}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label>Half-lives passed <input data-hl="${i}" inputmode="decimal" style="${NIN}"></label><label>Age <input data-age="${i}" inputmode="decimal" style="${NIN}"> ${L.unit}</label></div>
+   <p class="mut" style="font-size:14px;margin:4px 0 0">Half-life of ${L.m==='U'?'U-235: 704 million years':'carbon-14: 5,730 years'}. Age = half-lives passed × half-life.</p><div class="clue" data-cfb="${i}"></div></div></li>`};
+ let extra='';
+ if(q&&q.bracket){const b=q.bracket;extra+=`<li><div><span class="hlme"><b>${esc(G.un(H,b.i).replace(/^./,x=>x.toUpperCase()))}</b> can't be dated directly. It lies above ${esc(G.un(H,b.below))} and below ${esc(G.un(H,b.above))}. When did it form?</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">Between <input id="cbo" inputmode="decimal" style="${NIN}"> and <input id="cby" inputmode="decimal" style="${NIN}"> million years ago</div><div class="clue" id="cbfb"></div></div></li>`}
+ const ck=q&&q.check;let opts=[];
+ if(ck&&ck.type==='suspect'){opts=ids.map(i=>({t:`The result for ${G.un(H,i)}`,ok:i===ck.i}))}
+ else if(ck&&ck.type==='order'){const A=G.un(H,ck.a),B=G.un(H,ck.b);opts=[{t:`${A} is older than ${B}.`,ok:true},{t:`${A} is younger than ${B}.`,ok:false},{t:'Even with ages, the order can’t be told.',ok:false}]}
+ else{const o2=ids.slice().sort((a,b)=>a-b),A=G.un(H,o2[0]),B=G.un(H,o2[o2.length-1]);opts=[{t:`${B} gives a younger age than ${A}, which agrees with the order in the picture.`,ok:true},{t:`${A} gives a younger age than ${B}, so the picture must be read upside down.`,ok:false},{t:'Lab ages and the picture can’t be compared.',ok:false}]}
+ o.copts=o.copts||shuffle(opts);
+ const ckQ=ck&&ck.type==='suspect'?'One lab result doesn’t fit the cross-section. Which one is wrong?':ck&&ck.type==='order'?`${G.un(H,ck.a).replace(/^./,x=>x.toUpperCase())} and ${G.un(H,ck.b)} never touch, so the picture can't order them. What do the ages say? (Use the fossils too.)`:'Do the ages agree with the order you read in the picture?';
+ extra+=`<li><div><span class="hlme"><b>${esc(ckQ)}</b></span><div style="display:grid;gap:6px;margin-top:6px">${o.copts.map((x,k)=>`<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ck" value="${k}" style="width:22px;height:22px"><span class="hlme">${esc(x.t)}</span></label>`).join('')}</div><div class="clue" id="ckfb"></div></div></li>`;
+ p.innerHTML=(prog.warm?`<details style="margin-bottom:10px"><summary>Warm-up: the radioactive clock (done)</summary>${simHTML()}</details>`:simHTML())+`<h3 style="margin-top:12px">Radiometric clocks</h3><p class="mut">Read each lab report on its decay curve: find how many half-lives have passed, then multiply by the half-life.</p>
+ <details style="margin-bottom:8px"><summary>For the curious: the full equation</summary><p style="font-size:15px">Age = half-life × log₂(100 ÷ percent left). Reading the graph does the same thing without the logarithm.</p></details>
+ <ol class="story">${ids.map(rep).join('')}${extra}</ol><div class="acts" style="margin-top:10px"><button class="pri" id="cCheck">Check my answers</button><button id="cNew">New cross-section</button></div>`;
+ simInit();$('#cCheck').addEventListener('click',checkClock);$('#cNew').addEventListener('click',()=>{st.c3.copts=null;newCase();msg('A new cross-section with new lab reports.','tip')})}
+function checkClock(){const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,ids=Object.keys(c.dates).map(Number).filter(i=>i>0),q=c.cq;let ok=0,all=ids.length+1+(q&&q.bracket?1:0);
+ for(const i of ids){const L=V.lab(c,i),h=num($(`[data-hl="${i}"]`).value),a=num($(`[data-age="${i}"]`).value),fb=$(`[data-cfb="${i}"]`);
+  const hOk=Math.abs(h-L.hl)<=Math.max(L.m==='U'?.012:.03,L.hl*.06),aOk=Math.abs(a-L.age)<=(L.m==='U'?Math.max(6,L.age*.06):Math.max(400,L.age*.08));
+  if(isNaN(h)||isNaN(a)){fb.textContent='Enter the half-lives and the age.';continue}
+  if(hOk&&aOk){ok++;const ma=L.m==='U'?L.age:L.age/1e6;fb.innerHTML=okMark+`About ${fmtA(L.age,L.unit)} ${L.unit}: ${V.periodText(ma)}.`}
+  else if(!hOk)fb.innerHTML='<b>Not quite.</b> Find where the dashed line meets the curve, then read straight down to the half-lives scale.';
+  else fb.innerHTML=`<b>Check the multiplication.</b> Age = ${h} × ${L.m==='U'?'704 million':'5,730'} years.`}
+ if(q&&q.bracket){const b=q.bracket,lo=V.lab(c,b.below),up=V.lab(c,b.above),A=num($('#cbo').value),B=num($('#cby').value),fb=$('#cbfb'),toMa=L=>L.m==='U'?L.age:L.age/1e6;
+  if(isNaN(A)||isNaN(B))fb.textContent='Enter both ages.';else{const old=Math.max(A,B),young=Math.min(A,B),lo2=toMa(lo),up2=toMa(up);
+   if(Math.abs(old-lo2)<=Math.max(6,lo2*.06)&&Math.abs(young-up2)<=Math.max(.05,up2*.08)){ok++;fb.innerHTML=okMark+`It formed after ${esc(G.un(H,b.below))} and before ${esc(G.un(H,b.above))}: between about ${fmtA(lo2,'Ma')} and ${fmtA(up2,'Ma')} million years ago (${V.periodText(lo2,up2)}).`}
+   else fb.innerHTML='<b>Not quite.</b> A layer is younger than the dated rock beneath it and older than the dated rock above it. Use those two ages.'}}
+ const r=document.querySelector('input[name="ck"]:checked'),fb=$('#ckfb'),ck=q&&q.check;
+ if(!r)fb.textContent='Choose an answer.';else if(o.copts[+r.value].ok){ok++;
+  fb.innerHTML=okMark+(ck&&ck.type==='suspect'?`${esc(G.un(H,ck.i))} cuts rocks that are younger than the age this result gives, so the date can't be right. The sample was probably contaminated, for example by older zircon crystals picked up from the rock the magma passed through.`:ck&&ck.type==='order'?'The ages settle what the picture can’t: the older date belongs to the earlier event.':'Relative and absolute ages work together: the dates must fit the order the cross-section shows.')}
+ else fb.innerHTML=ck&&ck.type==='suspect'?'<b>Not this one.</b> Compare each date with what the unit cuts or rests on. Which date is older than rocks the unit cuts across?':'<b>Not quite.</b> Compare the ages: the larger number is the older event.';
+ if(ok===all){l3done('clock');msg(`<b>All ${all} answers are right.</b>`+(prog.clock===2&&!ALL?' <b>Sample hunt</b> is unlocked.':''),'ok')}else msg(`<b>${ok} of ${all} right.</b> Read the hints and try again.`,'no')}
+
+/* --- Tab 3: sample hunt --- */
+const BUDGET=3;
+function labResult(i){const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,e=H[i],d=c.dates[i];
+ if(d){const t=d.m==='U'?c.ages[i]:c.ages[i]*1e6;return{i,age:t,ma:c.ages[i],unit:d.m==='U'?'million years':'years',txt:`${G.un(H,i)}: ${d.m==='U'?'U-Pb on zircon':'carbon-14 on charcoal'}, <b>${fmtA(t,d.m==='U'?'Ma':'years')} ${d.m==='U'?'million years':'years'}</b> old (${V.periodText(c.ages[i])}).`}}
+ if(e.t==='dep')return{i,txt:`${G.un(H,i)}: <b>can't be dated directly.</b> Its grains came from older rocks, so a date would tell when those rocks formed, not when this layer was laid down.`};
+ if(e.t==='ash')return{i,txt:`${G.un(H,i)}: no zircon crystals were found in this sample.`};
+ return{i,txt:`${G.un(H,i)}: the sample was too weathered to date.`}}
+function drawHuntTab(p){const o=st.c3,c=o.c,H=o.H,e=c.hunt.e,left=BUDGET-o.samples.length;
+ p.innerHTML=`<h3>Sample hunt</h3><p class="hlme"><b>The question: when did ${esc(ename(H,e))} happen?</b></p><p class="mut">You can afford ${BUDGET} lab tests. Tap a rock in the cross-section to send a sample to the lab. Only some rocks can be dated, so choose carefully.</p>
+ <div class="counter"><span>Lab tests left: ${left} of ${BUDGET}</span><span style="display:flex;gap:5px" aria-hidden="true">${Array.from({length:BUDGET},(_,k)=>`<i class="${k<left?'on':''}"></i>`).join('')}</span></div>
+ <ol class="story">${o.samples.map(s=>`<li style="counter-increment:s"><div class="hlme">${s.txt}</div></li>`).join('')||'<p class="mut">No samples yet. Tap a rock in the cross-section.</p>'}</ol>
+ <p style="margin-top:10px" class="hlme">${esc(ename(H,e).replace(/^./,x=>x.toUpperCase()))} happened between <input id="ho" inputmode="decimal" style="${NIN}" aria-label="Older limit in millions of years"> and <input id="hy" inputmode="decimal" style="${NIN}" aria-label="Younger limit in millions of years"> million years ago.</p><p class="mut" style="font-size:14px">Ages in years? Divide by 1,000,000 (8,600 years = 0.0086 million years).</p><div class="clue" id="hfb"></div>
+ <div class="acts" style="margin-top:8px"><button class="pri" id="hCheck">Check my bracket</button><button id="hNew">New cross-section</button></div>`;
+ $('#hCheck').addEventListener('click',checkHunt);$('#hNew').addEventListener('click',()=>{newCase();msg('A new cross-section and a fresh lab budget.','tip')})}
+function huntTap(ev){const o=st.c3;if(!o||st.mode!=='hunt')return;const x=(ev.offsetX/cvM.clientWidth)*cvM.width|0,y=(ev.offsetY/cvM.clientHeight)*cvM.height|0,E=cvM._E;if(!E)return;let i=E[y*cvM.width+x];const W=cvM.width,R=Math.round(12*(window.devicePixelRatio||1)),want=Object.keys(o.c.dates).map(Number).filter(k=>k>0&&!o.samples.some(s=>s.i===k));
+ if(!want.includes(i)){let bd=1e9;for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const yy=y+dy,xx=x+dx;if(xx<0||yy<0||xx>=W||yy>=cvM.height)continue;const k=E[yy*W+xx],d=dx*dx+dy*dy;if(want.includes(k)&&d<bd&&d<=R*R){bd=d;i=k}}}
+ if(i==null||i<0){msg('That’s sky. Tap a rock.','tip');return}if(!o.H[i].L){msg('Tap a rock unit.','tip');return}
+ if(o.samples.some(s=>s.i===i)){msg('You already tested that rock.','tip');return}if(o.samples.length>=BUDGET){msg('Your lab budget is used up. Answer with what you have, or start a new cross-section.','no');return}
+ const r=labResult(i);o.samples.push(r);drawHuntTab($('#l3Panel'));$('#l3Panel').querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML));msg(r.txt,'tip')}
+cvM.addEventListener('click',huntTap);
+function checkHunt(){const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,e=c.hunt.e,fb=$('#hfb'),A=num($('#ho').value),B=num($('#hy').value);
+ const dated=o.samples.filter(s=>s.ma!=null),olderS=dated.filter(s=>s.i<e),youngerS=dated.filter(s=>s.i>e);
+ if(!olderS.length||!youngerS.length){fb.innerHTML=`<b>Not enough evidence yet.</b> You need a dated rock that is older than ${esc(ename(H,e))} and one that is younger.`;msg('Look at what the event cuts or bends (older) and what lies on top of it or cuts it (younger).','no');return}
+ if(isNaN(A)||isNaN(B)){fb.textContent='Enter both ages.';return}
+ const old=Math.max(A,B),young=Math.min(A,B),bo=Math.min(...olderS.map(s=>s.ma)),by=Math.max(...youngerS.map(s=>s.ma)),tol=a=>Math.max(a>=1?6:.002,a*.06);
+ if(Math.abs(old-bo)<=tol(bo)&&Math.abs(young-by)<=tol(by)){
+  const allD=Object.keys(c.dates).map(Number),go=Math.min(...allD.filter(i=>i<e).map(i=>c.ages[i])),gy=Math.max(...allD.filter(i=>i>e).map(i=>c.ages[i]));
+  fb.innerHTML=okMark+`${esc(ename(H,e)).replace(/^./,x=>x.toUpperCase())} happened between ${fmtA(bo,'Ma')} and ${fmtA(by,'Ma')} million years ago (${V.periodText(bo,by)}).`;
+  const better=(go<bo-1e-9)||(gy>by+1e-9);if(better){const bi=allD.find(i=>i<e&&c.ages[i]===go),yi=allD.find(i=>i>e&&c.ages[i]===gy);fb.innerHTML+=`<div style="margin-top:6px">Did you know? Testing ${esc([go<bo-1e-9?G.un(H,bi):null,gy>by+1e-9?G.un(H,yi):null].filter(Boolean).join(' and '))} would narrow it to ${fmtA(go,'Ma')}–${fmtA(gy,'Ma')} million years ago.</div>`}
+  l3done('hunt');msg('<b>Bracket accepted.</b>'+(prog.hunt===2&&!ALL?' <b>Timeline</b> is unlocked.':''),'ok')}
+ else{fb.innerHTML=`<b>Not quite.</b> Use your lab results: the event is younger than the youngest dated rock it affected, and older than the oldest dated rock that came after it.`;msg('Check which dated rocks are older and which are younger than the event.','no')}}
+
+/* --- Tab 4: timeline builder --- */
+function drawTimeTab(p){const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,n=H.length,max=Math.max(...c.ages.slice(1))*1.1;o.tmax=max;
+ if(!o.chipOrder){const ids=H.map((e,i)=>i).slice(1);let sh;do sh=shuffle(ids);while(ids.length>2&&(sh.every((v,k)=>v===ids[k])||sh.every((v,k)=>v===ids[ids.length-1-k])));o.chipOrder=sh}  /* scrambled once per cross-section, never in true or reverse order */
+ const clues=[];for(const i in c.fossils){const ov=V.overlap(c,+i);clues.push(`${G.un(H,+i)}: fossils ${ov.old}–${ov.young} million years old`)}
+ for(const i in c.dates){if(+i===0||c.dates[i].suspect)continue;const L=V.lab(c,+i);clues.push(`${G.un(H,+i)}: lab age ${fmtA(L.age,L.unit==='years'?'years':'Ma')} ${L.unit}`)}
+ const Wd=300,Hh=560,T=14,B=14,Y=a=>T+a/max*(Hh-T-B);let g='';
+ V.PERIODS.forEach(([nm,ol,yg,era],k)=>{if(yg>=max)return;const y1=Y(yg),y2=Y(Math.min(ol,max));g+=`<rect x="0" y="${y1}" width="62" height="${y2-y1}" fill="${k%2?'#e3e9f1':'#f4f7fa'}" stroke="#c4ccd6"/>`;if(y2-y1>14)g+=`<text x="31" y="${(y1+y2)/2+4}" text-anchor="middle" font-size="${y2-y1>40?(nm.length>11?10.5:nm.length>9?12:13):10}" fill="#13202d">${nm}</text>`});
+ for(const[era,ol,yg]of[['Cenozoic',66,0],['Mesozoic',252,66],['Paleozoic',541,252],['Precambrian',4600,541]]){if(yg>=max)continue;const y1=Y(yg),y2=Y(Math.min(ol,max));g+=`<rect x="62" y="${y1}" width="22" height="${y2-y1}" fill="#fff" stroke="#c4ccd6"/>`;if(y2-y1>50)g+=`<text x="73" y="${(y1+y2)/2}" font-size="11" fill="#13202d" text-anchor="middle" transform="rotate(-90 73 ${(y1+y2)/2})">${era}</text>`}
+ const step=max>300?50:max>120?20:max>40?10:5;for(let a=0;a<=max;a+=step)g+=`<line x1="84" x2="92" y1="${Y(a)}" y2="${Y(a)}" stroke="#4d5a68"/><text x="96" y="${Y(a)+5}" font-size="13" fill="#4d5a68">${a}</text>`;
+ const placed=Object.entries(o.place).map(([i,a])=>[+i,a]).sort((x,y)=>x[1]-y[1]);let last=-99;
+ for(const[i,a]of placed){let ly=Math.max(Y(a),last+18);last=ly;g+=`<line x1="120" x2="140" y1="${Y(a)}" y2="${ly}" stroke="#00274C"/><circle cx="120" cy="${Y(a)}" r="4" fill="#00274C"/><text x="144" y="${ly+5}" font-size="13" fill="#13202d">${esc(chipName(H,i))}</text>`}
+ const story=o.tdone?(()=>{const tl=a=>a>=1?`About ${Math.round(a).toLocaleString()} million years ago (${V.periodText(a)})`:`Within the last million years (${V.periodText(a)})`;
+   return`<h3 style="margin:0 0 6px">The full history (oldest first)</h3><ol style="margin:0;padding-left:22px">${H.map((e,i)=>`<li style="margin-bottom:8px"><b>${esc(tl(i?o.place[i]:c.ages[0]))}.</b> <span class="hlme">${G.describe(H,i,G.analyze(H,i+1)).s}</span></li>`).join('')}</ol>`})():'';
+ {const hb=$('#histBox');hb.hidden=!o.tdone;hb.innerHTML=story;hb.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML))}
+ p.innerHTML=`<h3>Timeline builder</h3><p class="mut">Place every event on the time scale. Tap an event, then tap the scale where it belongs (top = today). Use the clues. To move an event, tap it again and tap a new spot.</p>
+ <div class="pane" style="padding:8px 10px;margin-bottom:8px"><b>Clues</b><ul class="hlme" style="margin:4px 0 0;padding-left:20px;font-size:15px">${clues.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+ <div class="tabs" id="chips" style="margin-bottom:8px">${o.chipOrder.map(i=>`<button data-chip="${i}" aria-pressed="${o.sel===i}" class="hlme">${o.place[i]!=null?'✓ ':''}${esc(chipName(H,i))}</button>`).join('')}</div>
+ <svg id="tsvg" viewBox="0 0 ${Wd+120} ${Hh}" width="100%" style="max-width:520px;background:#fff;border:1px solid var(--line);border-radius:8px;font-family:'Public Sans',sans-serif;touch-action:manipulation;cursor:crosshair" role="img" aria-label="Geologic time scale from today (top) to ${Math.round(max)} million years ago (bottom).">${g}<rect x="84" y="0" width="${Wd+36}" height="${Hh}" fill="transparent"/></svg>
+ <div class="clue" id="tfb">${o.tfb||''}</div><div class="acts" style="margin-top:8px"><button class="pri" id="tCheck">Check my timeline</button><button id="tUndo"${(o.hist||[]).length?'':' disabled'}>Undo</button><button id="tClear">Clear all</button><button id="tNew">New cross-section</button></div>`;
+ p.querySelectorAll('[data-chip]').forEach(b=>b.addEventListener('click',()=>{o.sel=+b.dataset.chip;drawTimeTab(p);p.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML));msg(`Now tap the time scale where ${esc(chipName(H,o.sel).toLowerCase())} belongs.`,'tip')}));
+ $('#tsvg').addEventListener('click',ev=>{if(o.sel==null){msg('Tap an event first, then tap the scale.','tip');return}const r=ev.currentTarget.getBoundingClientRect(),vy=(ev.clientY-r.top)/r.height*Hh,a=Math.max(0,Math.min(max,(vy-T)/(Hh-T-B)*max));(o.hist=o.hist||[]).push([o.sel,o.place[o.sel]]);o.place[o.sel]=a;o.tdone=false;o.tfb='';
+  const nx=o.chipOrder.find(i=>o.place[i]==null);o.sel=nx!=null?nx:null;drawTimeTab(p);p.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML))});
+ $('#tCheck').addEventListener('click',checkTime);$('#tUndo').addEventListener('click',()=>{const h=(o.hist||[]).pop();if(!h)return;const[i,prev]=h;if(prev==null)delete o.place[i];else o.place[i]=prev;o.sel=i;o.tdone=false;o.tfb='';drawTimeTab(p);p.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML));msg(`Undone. ${esc(chipName(H,i))} is selected: tap the scale to place it again.`,'tip')});
+ $('#tClear').addEventListener('click',()=>{o.place={};o.hist=[];o.tdone=false;o.tfb='';o.sel=null;drawTimeTab(p);p.querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML))});$('#tNew').addEventListener('click',()=>{newCase();msg('A new cross-section to put on the time scale.','tip')})}
+function checkTime(){const V=G.LEVELS[3],o=st.c3,c=o.c,H=o.H,n=H.length,W=V.windows(c),fb=$('#tfb'),tol=o.tmax*.015,bad=[];
+ for(let i=1;i<n;i++){const a=o.place[i];if(a==null){bad.push(`${chipName(H,i)}: not placed yet.`);continue}
+  if(a>W[i].old+tol)bad.push(`${chipName(H,i)} is placed too far back in time.`);else if(a<W[i].young-tol)bad.push(`${chipName(H,i)} is placed too recently.`)}
+ for(let i=1;i<n;i++)for(let j=1;j<i;j++){if(o.place[i]!=null&&o.place[j]!=null&&o.place[i]>o.place[j]+1e-9)bad.push(`${chipName(H,i)} happened after ${chipName(H,j).toLowerCase()}, so it must sit above it on the scale.`)}
+ if(!bad.length){fb.innerHTML=okMark+'Every event sits where the evidence allows, in the right order. The full history is now under the cross-section.';o.tdone=true;o.tfb=fb.innerHTML;l3done('time');drawTimeTab($('#l3Panel'));$('#l3Panel').querySelectorAll('.hlme').forEach(x=>x.innerHTML=hl(x.innerHTML));msg('<b>Your timeline works.</b> Fossils, lab dates and the order of events all agree. Read the full history under the cross-section.','ok')}
+ else{fb.innerHTML='<b>Not yet.</b><ul style="margin:4px 0 0;padding-left:20px">'+[...new Set(bad)].slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';msg('Some events need to move. Read the notes under the time scale.','no')}}
+
 /* levels and modes */
-function setLevel(lv,quiet){if(st.pick)closePick();if(lv===2&&!ALL&&!l1done()&&!quiet){msg('Level 2 unlocks when every Level 1 part is done and you solve “Put it in order” on the first check twice in a row.','no');return}
+function setLevel(lv,quiet){if(st.pick)closePick();if(!ALL&&!quiet&&((lv===2&&!l1done())||(lv===3&&!l2done()))){msg(`Level ${lv} unlocks when every Level ${lv-1} part is done and you solve “Put it in order” on the first check twice in a row.`,'no');return}
  if(st.eOpen)closeErode();st.lv=lv;LV=G.LEVELS[lv];prog=PROG[lv];CAP=LV.cap;G.opts.l2=lv>1;
  $$('[data-l1]').forEach(s=>s.textContent=lv>1?s.dataset.l2:s.dataset.l1);$$('.capn').forEach(s=>s.textContent=CAP);
- if(!quiet)setMode('build')}
-function setMode(m){if(st.eOpen)closeErode();if(st.pick)closePick();if(locked(m)){msg({chal:'Finish 2 builds in Build to unlock this part.',words:st.lv===1?'Rebuild a target in “Make this” to unlock this part.':'Finish one build or one challenge in Build to unlock this part.',names:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`,order:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`}[m],'no');return}
- st.anim++;st.mode=m;document.body.className='m-'+(m==='names'?'order':m);if(m!=='order')lockReplay(false);
+ if(!quiet)setMode(lv===3?'fossil':'build')}
+function setMode(m){if(st.eOpen)closeErode();if(st.pick)closePick();if(locked(m)){if(isL3(m)){msg(`Solve 2 cross-sections in the previous tab to unlock this part.`,'no');return}msg({chal:'Finish 2 builds in Build to unlock this part.',words:st.lv===1?'Rebuild a target in “Make this” to unlock this part.':'Finish one build or one challenge in Build to unlock this part.',names:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`,order:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`}[m],'no');return}$('#histBox').hidden=true;
+ st.anim++;st.mode=m;document.body.className='m-'+(m==='names'||isL3(m)?'order':m);if(m!=='order')lockReplay(false);
+ $('#l3Panel').hidden=!isL3(m);
+ if(isL3(m)){['#tgtWrap','#evPanel','#ordPanel','#namesPanel','#taskBox','#tl','#side'].forEach(s=>$(s).hidden=true);$('#myTitle').textContent='The cross-section';$('#counter').hidden=true;progLine();st.c3=null;st.fwRedo=false;newCase();
+  msg({fossil:(fwOn()?'Warm-up first: one layer, two fossils.':'Read the fossils to date the layers, then bracket an event.'),clock:'Date the igneous rocks and the charcoal with their decay curves.',hunt:'Pick your lab samples wisely to answer the question.',time:'Put every event on the geologic time scale.'}[m],'tip');return}
  $('#tgtWrap').hidden=m!=='chal';$('#evPanel').hidden=m==='order'||m==='names';$('#ordPanel').hidden=m!=='order';$('#namesPanel').hidden=m!=='names';$('#taskBox').hidden=m!=='words';$('#tl').hidden=m==='names';
  $('#myTitle').textContent=m==='order'||m==='names'?'The cross-section':'Your cross-section';$('#storyH').textContent=m==='chal'?'Your rebuild (0 = the starting basement)':'Your story (0 = the starting basement)';
  $('#side').hidden=m==='order'||m==='names';fresh();$$('.bname').forEach(s=>s.textContent=R[st.H[0].rock].n);progLine();

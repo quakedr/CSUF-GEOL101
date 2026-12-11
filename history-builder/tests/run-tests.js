@@ -7,7 +7,7 @@
    4. 300 random legal builds run without errors. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const dir=path.join(__dirname,'..'),ctx={console,Math};vm.createContext(ctx);
-for(const f of ['engine.js','level1.js','level2.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
+for(const f of ['engine.js','level1.js','level2.js','level3.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
 const G=vm.runInContext('GH',ctx),L='ABCDEFGHIJ'.split('');let fail=0,count=0;
 const bad=(...m)=>{console.log('FAIL',...m);fail++};
 const anyStep=(t,H)=>H.some((_,k)=>k>0&&t.chk(H.slice(0,k+1),G.analyze(H,k+1)));
@@ -45,7 +45,21 @@ const MINS={1:{ang:[{t:'dep',r:2},{t:'tilt',a:18},{t:'erode'},{t:'dep',r:3}],non
   ashfd:[{t:'ash'},{t:'fold',kind:'s'},{t:'fault',kind:'r',dir:1,x0:50},{t:'dike'}]}};
 const OPTS=lv=>{const v=a=>a[Math.floor(Math.random()*a.length)],o=[{t:'plut',h:2+Math.floor(Math.random()*6),xp:45+Math.random()*70,rv:v([7,12,13])},{t:'dep',r:2+Math.floor(Math.random()*4)},{t:'lava',xv:40+Math.random()*80,rv:v([9,16,17])},{t:'ash'},{t:'dike',rv:v([8,14,15])},{t:'tilt',a:18},{t:'tilt',a:-18},{t:'fold',kind:v(['a','s'])},{t:'fault',kind:v(['n','r']),dir:v([1,-1]),x0:60+Math.random()*40},{t:'erode',d:Math.random()*12},{t:'erode',top:Math.random()*20},{t:'erode'}];
  if(lv>1)o.push({t:'sill',rv:v([8,14,15])});return o};
-for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.cap;G.opts.l2=lv>1;
+/* Level 3: static dated cases */
+function checkL3(V){G.opts.l2=true;V.cases.forEach((c,ci)=>{const name=`L3 case ${ci}`,H=mk(c.spec,V.cap,name);count++;const A=G.analyze(H,H.length),n=c.spec.length;
+ if(n-1>V.cap)bad(name,'too many events');if(c.ages.length!==n)bad(name,'ages length');
+ for(let i=1;i<n;i++)if(!(c.ages[i]<c.ages[i-1]))bad(name,'ages not decreasing at',i);
+ for(const i in c.fossils){const o=V.overlap(c,+i);if(!(o.old>o.young))bad(name,'empty fossil overlap',i);if(!(c.ages[i]<=o.old&&c.ages[i]>=o.young))bad(name,'age outside fossil overlap',i);if(!A.vis.has(+i))bad(name,'fossil layer not visible',i)}
+ for(const i in c.dates){const L=V.lab(c,+i);if(!A.vis.has(+i))bad(name,'dated unit not visible',i);if(c.dates[i].m==='U'&&!['base','ash','dike','sill','plut','lava'].includes(H[i].t))bad(name,'U-Pb on a non-igneous unit',i);
+  if(c.dates[i].m==='C'&&!(c.ages[i]<.05&&c.spec[i].org))bad(name,'C-14 must be young organic material',i);
+  if(!L.suspect&&Math.abs(L.age-(L.m==='U'?c.ages[i]:c.ages[i]*1e6))>1e-6*Math.max(1,c.ages[i]))bad(name,'lab age mismatch',i)}
+ const W=V.windows(c);W.forEach((w,i)=>{if(i&&!(w.old>=w.young))bad(name,'empty window for event',i,JSON.stringify(w));if(i&&!(c.ages[i]<=w.old+1e-9&&c.ages[i]>=w.young-1e-9)&&!(c.dates[i]&&c.dates[i].suspect))bad(name,'true age outside its window',i)});
+ const f=c.fq;if(f){for(const i of f.layers)if(!c.fossils[i])bad(name,'fossil question layer has no fossils',i);if(!(f.below<f.event&&f.event<f.above&&c.fossils[f.below]&&c.fossils[f.above]))bad(name,'bad fossil event bracket')}
+ const q=c.cq;if(q&&q.bracket){const b=q.bracket;if(!(b.below<b.i&&b.i<b.above&&c.dates[b.below]&&c.dates[b.above]))bad(name,'bad clock bracket')}
+ if(q&&q.check&&q.check.type==='suspect'){const i=q.check.i,L=V.lab(c,i);if(!c.ages.slice(1,i).some(a=>L.age>a))bad(name,'suspect date does not contradict the order')}
+ if(G.clarity(H).some(m=>/pipe/.test(m)))bad(name,'lava feeder pipe not connected to its flow');
+ const e=c.hunt.e,good=Object.keys(c.dates).map(Number);if(!good.some(i=>i<e&&i>0)||!good.some(i=>i>e))bad(name,'sample hunt needs dated rocks on both sides of the event')})}
+for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.cap;G.opts.l2=lv>1;if(V.static){checkL3(V);continue}
  V.chal.forEach((c,i)=>{const name=`L${lv} Make this ${i}`,H=mk(c,cap,name);count++;if(c.length-1>cap)bad(name,'too many events');
   const cl=G.clarity(H);if(cl.length)bad(name,'clarity',cl);const s=swaps(c,H);if(s.length)bad(name,'swaps give the same picture',s)});
  V.order.forEach((o,i)=>{const c=o.spec,name=`L${lv} Put it in order ${i}`,H=mk(c,cap,name);count++;if(c.length-1>cap)bad(name,'too many events');
@@ -62,4 +76,4 @@ for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.ca
   const last=H[H.length-1];if(H.length===cap+1&&(last.t==='tilt'||last.t==='fold'))bad('build ends with',last.t);
   for(const t of V.tasks)t.chk(H,G.analyze(H,H.length))}}
 G.opts.l2=false;
-console.log(fail?`${fail} problem(s) found.`:`All checks passed: ${count} cases, ${Object.values(G.LEVELS).reduce((s,v)=>s+v.tasks.length,0)} terms, 300 random builds per level.`);process.exit(fail?1:0);
+console.log(fail?`${fail} problem(s) found.`:`All checks passed: ${count} cases, ${Object.values(G.LEVELS).reduce((s,v)=>s+(v.tasks||[]).length,0)} terms, 300 random builds per building level.`);process.exit(fail?1:0);

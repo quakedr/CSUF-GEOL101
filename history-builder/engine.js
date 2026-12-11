@@ -58,7 +58,7 @@ function q(H,k,x,y){gB=0;gF=-1;gP=0;
     if(d<h){gR=e.rock;gE=i;gU=x;gV=y;return}if(h>0&&d<h+1.4)gB=1}break}
   case'plut':{const yt=e.yt-(1-t)*28,dy=yt-y;if(dy>0){const hw=e.wd*Math.sqrt(dy/e.hf)+.9*Math.sin(y*.3+x*.2),dx=Math.abs(x-e.xp);
     if(dx<hw){if(e.xen&&dy>3.5&&dx<hw-3.5){const ci=Math.floor(x/4.4),cj=Math.floor(y/4.4),h1=hash(ci+e.rock,cj),h2=hash(ci,cj+e.rock*3);
-       if(h1<.28){const cx=(ci+.3+.4*h2)*4.4,cy=(cj+.5)*4.4;if((x-cx)*(x-cx)*.55+(y-cy)*(y-cy)<1.7)break}}
+       if(h1<.045){const cx=(ci+.3+.4*h2)*4.4,cy=(cj+.5)*4.4;if((x-cx)*(x-cx)*.55+(y-cy)*(y-cy)<1.7)break}}
      gR=e.rock;gE=i;gU=x;gV=y;return}}
     {const dyb=yt+1.7-y;if(dyb>0){const hb=e.wd*Math.sqrt(dyb/e.hf)+.9*Math.sin(y*.3+x*.2)+1.5;if(Math.abs(x-e.xp)<hb)gB=1}}break}
   }}
@@ -85,7 +85,7 @@ function commit(H,sp,L){
  const k=H.length,prev=k?H[k-1].after:flat(OLD_TOP),e={t:sp.t,tt:1,prev,sp:Object.assign({},sp)};
  if(ROCKEV.includes(sp.t))e.L=L;
  if(sp.t==='base'){e.rock=sp.r||6;e.pre=1;const a=new Float32Array(NS);for(let i=0;i<NS;i++){const x=X0+i*DX;a[i]=OLD_TOP+1.4*Math.sin(x*.12+.4)+.8*Math.sin(x*.31+2.2)}e.after=a}
- else if(sp.t==='dep'){e.rock=sp.r;e.lo=vis(prev,'min');e.level=vis(prev,'max')+TH;e.after=prev.map(v=>Math.max(v,e.level));
+ else if(sp.t==='dep'){e.rock=sp.r;e.lo=vis(prev,'min');e.level=vis(prev,'max')+(sp.th??TH);e.after=prev.map(v=>Math.max(v,e.level));
   let js=-1;for(let j=k-1;j>=0;j--)if(H[j].t==='erode'||H[j].t==='base'){js=j;break}
   if(js>=0&&!H.slice(js+1,k).some(h=>['dep','ash','lava','tilt','fold','fault'].includes(h.t))){const pb=new Uint8Array(NS);let any=0;e.pebEv=[];
    for(let i=0;i<NS;i++){const x=X0+i*DX;q(H,k-1,x,prev[i]-.5);if(IGMET.includes(gR)){pb[i]=gR;any=1;if(x>=2&&x<=158&&gE>=0&&H[gE].rock===gR&&!e.pebEv.includes(gE))e.pebEv.push(gE)}}
