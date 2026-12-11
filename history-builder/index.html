@@ -119,8 +119,14 @@ canvas.xs{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1p
   <div class="task" id="taskBox" hidden></div>
   <div id="counter" class="counter" aria-live="polite"></div>
   <div class="msg tip" id="msg" aria-live="polite"></div>
+  <div class="task" id="pickBox" hidden><div class="big" style="font-size:18px" id="pickQ"></div>
+   <p class="mut" id="pickP" style="margin:4px 0 8px"></p>
+   <div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <button class="pk" id="pk1" data-v="" style="min-height:76px;display:grid;place-items:center"></button>
+    <button class="pk" id="pk2" data-v="" style="min-height:76px;display:grid;place-items:center"></button></div>
+   <div class="acts" style="margin-top:8px"><button id="pkCancel">Cancel</button></div></div>
   <div class="task" id="erodeBox" hidden><div class="big" style="font-size:18px">How much should erosion wear away?</div>
-   <p class="mut" style="margin:4px 0 8px">Drag the slider and watch the cross-section. A shallow cut keeps more of the story; a deep cut can uncover rocks that were buried.</p>
+   <p class="mut" style="margin:4px 0 8px">Drag the slider and watch the cross-section. Erosion starts at the highest point of the land. A light cut shaves only the tops; a deep cut can uncover rocks that were buried.</p>
    <div style="display:flex;align-items:center;gap:10px"><span class="mut">A little</span><input type="range" id="eDepth" min="0" max="20" step="0.5" value="2" style="flex:1;accent-color:var(--navy);min-height:40px" aria-label="How much erosion wears away"><span class="mut">A lot</span></div>
    <div class="acts"><button class="pri" id="eGo">Erode this much</button><button id="eCancel">Cancel</button></div></div>
   <div id="evPanel">
@@ -145,12 +151,8 @@ canvas.xs{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1p
    <div class="grp"><h3>Change the rocks that exist</h3><div class="btns">
     <button class="ev" data-t="tilt" data-a="18"><span class="icon" aria-hidden="true">↙</span><span>Tilt<small>layers dip left</small></span></button>
     <button class="ev" data-t="tilt" data-a="-18"><span class="icon" aria-hidden="true">↘</span><span>Tilt<small>layers dip right</small></span></button>
-    <button class="ev" data-t="fold" data-lv="1"><span class="icon" aria-hidden="true">⌒</span><span>Fold<small>bend the layers</small></span></button>
-    <button class="ev" data-t="fault" data-lv="1"><span class="icon" aria-hidden="true">⫽</span><span>Fault<small>break and offset</small></span></button>
-    <button class="ev" data-t="fold" data-k="a" data-lv="2"><span class="icon" aria-hidden="true">⌒</span><span>Anticline<small>fold into an arch</small></span></button>
-    <button class="ev" data-t="fold" data-k="s" data-lv="2"><span class="icon" aria-hidden="true">⌣</span><span>Syncline<small>fold into a trough</small></span></button>
-    <button class="ev" data-t="fault" data-k="n" data-lv="2"><span class="icon" aria-hidden="true">↘</span><span>Normal fault<small>pulled apart (tension)</small></span></button>
-    <button class="ev" data-t="fault" data-k="r" data-lv="2"><span class="icon" aria-hidden="true">↗</span><span>Reverse fault<small>squeezed (compression)</small></span></button>
+    <button class="ev" data-t="fold"><span class="icon" aria-hidden="true">⌒</span><span>Fold<small>bend the layers</small></span></button>
+    <button class="ev" data-t="fault"><span class="icon" aria-hidden="true">⫽</span><span>Fault<small>break and offset</small></span></button>
     <button class="ev" data-t="erode"><span class="icon" aria-hidden="true">〰</span><span>Erode<small>wear the land down</small></span></button>
    </div></div>
    <div class="acts"><button id="undo">Undo</button><button id="reset">Start over</button><button class="pri" id="finish">Finish this build</button><button class="pri" id="check" hidden>Check my rebuild</button><button id="newT" hidden>New target</button><button class="pri" id="checkW" hidden>Check my build</button><button id="chalBtn" hidden>Try a “Make this” challenge</button><button id="chalBack" hidden>Back to free build</button></div>
@@ -213,7 +215,7 @@ const st={lv:1,mode:'build',H:[],pool:shuffle(POOL),counted:false,tgt:null,tgtSp
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const nStu=()=>Math.max(0,st.H.length-1);
 const l1done=()=>{const p=PROG[1];return p.builds>=2&&p.chal&&p.words.length>=G.LEVELS[1].tasks.length&&p.streak>=2};
-function fresh(avoid){st.pool=shuffle(POOL).filter(l=>!(avoid||[]).includes(l));st.H=[];const e=G.commit(st.H,{t:'base',r:st.lv>1?pick([6,11]):6},st.pool.shift());e.info=G.describe(st.H,0,G.analyze(st.H,1));st.counted=false}
+function fresh(avoid){st.arrows=null;st.pool=shuffle(POOL).filter(l=>!(avoid||[]).includes(l));st.H=[];const e=G.commit(st.H,{t:'base',r:st.lv>1?pick([6,11]):6},st.pool.shift());e.info=G.describe(st.H,0,G.analyze(st.H,1));st.counted=false}
 
 /* drawing */
 function mark(p,u,v){const fr=G.fr;
@@ -280,6 +282,9 @@ function render(cv,H,k,lo,o){o=o||{};
   pts.sort((a,b)=>a[1]-b[1]);const half=pts.length>>1,mx=a=>a.reduce((s,p)=>s+p[0],0)/a.length,right=mx(pts.slice(half))>mx(pts.slice(0,half)),off=62*dpr,bh=21*dpr;
   for(const[side,tx]of[[right?1:-1,'hanging wall'],[right?-1:1,'footwall']]){const bw=pillW(ctx,tx,dpr);
    for(const fr of[.75,.88,.6,.45,.3]){const m=pts[Math.floor(pts.length*fr)],x=Math.min(w-bw/2-2,Math.max(bw/2+2,m[0]+side*off)),y=m[1];if(RK[Math.round(y)*w+Math.round(x)]===0||hit(x,y,bw,bh))continue;boxes.push([x,y,bw,bh]);pill(ctx,x,y,tx,dpr,'rgba(255,255,255,.93)','#13202d');break}}}}
+ if(o.arrows!==false&&st.arrows&&H===st.H&&k-1===st.arrows.i){const inw=st.arrows.type==='in',y=h*.72,L=w*.1,hw=10*dpr;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const[x0,dir]of[[w*.02,1],[w*.98,-1]]){const tail=inw?x0:x0+dir*L,head=inw?x0+dir*L:x0,d2=inw?dir:-dir;
+   for(const[col,lw]of[['#fff',9*dpr],['#00274C',5*dpr]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(tail,y);ctx.lineTo(head,y);ctx.moveTo(head-d2*hw,y-hw);ctx.lineTo(head,y);ctx.lineTo(head-d2*hw,y+hw);ctx.stroke()}}}
  cv.setAttribute('aria-label',`Cross-section after ${Math.max(0,k-1)} event${k===2?'':'s'}. Visible units: ${names.join(', ')||'none'}.`+' The written story beside it lists every event.')}
 /* swatches for buttons and the tables */
 const SW={};
@@ -298,10 +303,10 @@ const hlRe=new RegExp('\\b('+RN.join('|')+')\\b','g');
 const hl=h=>st.lv>1&&st.mode!=='names'?h.replace(hlRe,'<mark class="rn">$1</mark>'):h;
 const cvM=$('#cvM'),cvT=$('#cvT');
 function redraw(){if(st.mode==='order'){if(st.ord)render(cvM,st.ord.view,st.ord.k)}else if(st.mode==='names'){if(st.nm)render(cvM,st.nm.T,st.nm.T.length,false,{names:false,walls:false})}else render(cvM,st.H,Math.min(st.H.length,+$('#scrub').value));if(st.mode==='chal'&&st.tgt)render(cvT,st.tgt,st.tgt.length)}
-const TABS={1:[['build','Build'],['chal','Make this'],['words','Build the term'],['order','Put it in order']],2:[['build','Build'],['words','Build the term'],['names','Name the rocks'],['order','Put it in order']]};
+const TABS={1:[['build','Build'],['chal','Make this'],['words','Build the term'],['order','Put it in order']],2:[['build','Build'],['words','Build the term'],['order','Put it in order']]};
 const tabOf=m=>m==='chal'&&st.lv>1?'build':m;
 function locked(m){if(ALL)return false;if(st.lv===1)return m==='chal'?prog.builds<2&&!prog.chal:m==='words'?!prog.chal:m==='order'?prog.words.length<LV.wordsToUnlock:false;
- return m==='words'?prog.builds<1&&!prog.chal:m==='names'?prog.words.length<LV.wordsToUnlock:m==='order'?prog.names<2:false}
+ return m==='words'?prog.builds<1&&!prog.chal:m==='order'?prog.words.length<LV.wordsToUnlock:false}
 function progLine(){const p=[],T=LV.tasks.length;
  if(st.lv===1){p.push(prog.builds>=2||prog.chal?'Build: done':`Builds finished: ${prog.builds} of 2 (unlocks “Make this”)`);
   p.push(prog.chal?'Make this: done':'Make this: rebuild one target (unlocks “Build the term”)');
@@ -309,8 +314,7 @@ function progLine(){const p=[],T=LV.tasks.length;
   p.push(`Put it in order: ${prog.streak||0} solved on the first check in a row`);
   p.push(l1done()?'Level 2 unlocked':'Level 2 unlocks when every part is done and 2 orders in a row are right on the first check')}
  else{p.push(prog.builds>=1||prog.chal?'Build: done':'Build: finish 1 build or 1 challenge (unlocks “Build the term”)');
-  p.push(`Build the term: ${prog.words.length} of ${T}`+(prog.words.length<LV.wordsToUnlock?` (${LV.wordsToUnlock} unlock “Name the rocks”)`:''));
-  p.push(`Name the rocks: ${prog.names} solved`+(prog.names<2?' (2 unlock “Put it in order”)':''));
+  p.push(`Build the term: ${prog.words.length} of ${T}`+(prog.words.length<LV.wordsToUnlock?` (${LV.wordsToUnlock} unlock “Put it in order”)`:''));
   p.push(`Put it in order: ${prog.streak||0} solved on the first check in a row`)}
  $('#prog').textContent=p.join(' · ');
  $('#tabs').innerHTML=TABS[st.lv].map(([m,l],i)=>`<button data-mode="${m}" aria-pressed="${tabOf(st.mode)===m}" aria-disabled="${locked(m)}">${i+1} · ${l}</button>`).join('');
@@ -338,6 +342,15 @@ function animate(H,i,done){const e=H[i];if(reduced){e.tt=1;done();return}const t
  (function f(now){if(id!==st.anim){e.tt=1;return}const p=Math.min(1,(now-t0)/dur);e.tt=p<1?.5-.5*Math.cos(Math.PI*p):1;
   render(cvM,H,i+1,p<1);if(p<1)requestAnimationFrame(f);else done()})(t0)}
 const RV={plut:[7,12,13],dike:[8,14,15],sill:[8,14,15],lava:[9,16,17]};
+/* Level 2: choose the forces (fault) or the shape (fold) with unlabeled pictures */
+const PICK={fault:{q:'Which way do the forces push?',p:'Pick the arrows. The fault will move the way these forces push the crust.',a:['r','<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="true"><path d="M6 20h36m0 0-10-9m10 9-10 9M114 20H78m0 0 10-9m-10 9 10 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="50" y="8" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="3"/></svg>','Arrows pointing inward, toward each other'],b:['n','<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="true"><path d="M44 20H8m0 0 10-9M8 20l10 9M76 20h36m0 0-10-9m10 9-10 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="50" y="8" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="3"/></svg>','Arrows pointing outward, away from each other']},
+ fold:{q:'Which shape should the layers bend into?',p:'Pick a shape.',a:['a','<svg viewBox="0 0 120 50" width="120" height="50" aria-hidden="true"><path d="M8 44C30 44 38 10 60 10s30 34 52 34M8 34C30 34 38 0 60 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 44C30 44 38 10 60 10s30 34 52 34" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 0c22 0 30 34 52 34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>','Arch shape'],b:['s','<svg viewBox="0 0 120 50" width="120" height="50" aria-hidden="true"><path d="M8 6c22 0 30 34 52 34s30-34 52-34M8 16c22 0 30 34 52 34s30-34 52-34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>','Trough shape']}};
+function openPick(t){const rs=G.rules(st.H,CAP)[t];if(!rs.ok){msg(esc(rs.why),'no');return}const P=PICK[t];st.pick=t;$('#pickQ').textContent=P.q;$('#pickP').textContent=P.p;
+ [[$('#pk1'),Math.random()<.5?P.a:P.b]].forEach(([b,x])=>{b.innerHTML=x[1];b.dataset.v=x[0];b.setAttribute('aria-label',x[2])});const other=$('#pk1').dataset.v===P.a[0]?P.b:P.a;$('#pk2').innerHTML=other[1];$('#pk2').dataset.v=other[0];$('#pk2').setAttribute('aria-label',other[2]);
+ $('#pickBox').hidden=false;$('#evPanel').style.display='none';msg(t==='fault'?'Choose the forces for this fault.':'Choose the fold shape.','tip');$('#pk1').focus()}
+function closePick(){st.pick=null;$('#pickBox').hidden=true;$('#evPanel').style.display=''}
+$$('.pk').forEach(b=>b.addEventListener('click',()=>{const t=st.pick;closePick();add({t,kind:b.dataset.v})}));
+$('#pkCancel').addEventListener('click',()=>{closePick();msg('Cancelled.','tip');refresh()});
 function params(sp){const t=sp.t,nth=st.H.filter(h=>h.t===t).length;
  if(st.mode==='chal'&&st.tgtSpecs){const m=st.tgtSpecs.filter(s=>s.t===t)[nth];if(m)return Object.assign({},m,sp)}
  if(st.lv>1&&RV[t])sp.rv=pick(RV[t]);
@@ -347,8 +360,8 @@ function params(sp){const t=sp.t,nth=st.H.filter(h=>h.t===t).length;
  if(t==='lava')return Object.assign(sp,{xv:Math.round(st.H.some(h=>h.first)?rnd(58,102):rnd(40,120))});return sp}
 function add(sp){const rs=G.rules(st.H,CAP)[G.keyOf(sp)];if(!rs.ok){msg(esc(rs.why),'no');return}
  sp=params(sp);const L=G.ROCKEV.includes(sp.t)?st.pool.shift():undefined;const B=sp.t==='lava'?G.analyze(st.H,st.H.length):null;
- const e=G.commit(st.H,sp,L),i=st.H.length-1;e.info=G.describe(st.H,i,G.analyze(st.H,i+1),B);
- msg(hl(e.info.s)+`<div class="clue">${hl(esc(e.info.c))}</div>`,'ok');refreshNoDraw();e.tt=0;animate(st.H,i,()=>{refresh();afterAdd()})}
+ const e=G.commit(st.H,sp,L),i=st.H.length-1;e.info=G.describe(st.H,i,G.analyze(st.H,i+1),B);st.arrows=e.t==='fault'?{i,type:e.kind==='n'?'out':'in'}:e.t==='fold'?{i,type:'in'}:null;
+ msg(hl(e.info.s)+`<div class="clue">${hl(esc(e.info.c))}</div>`+(st.arrows?`<div class="clue">The arrows at the edges show the forces: ${st.arrows.type==='in'?'squeezing (compression)':'pulling apart (tension)'}.</div>`:''),'ok');refreshNoDraw();e.tt=0;animate(st.H,i,()=>{refresh();afterAdd()})}
 function counter(){const max=st.mode==='chal'&&st.tgtSpecs?st.tgtSpecs.length-1:CAP,n=Math.min(nStu(),max);$('#counter').innerHTML=`<span>Events used: ${n} of ${max}</span><span style="display:flex;gap:5px" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;$('#counter').hidden=st.mode==='order'||st.mode==='names'}
 function refreshNoDraw(){counter();const s=$('#scrub');s.min=1;s.max=st.H.length;s.value=st.H.length;story();legend(st.H,st.H.length)}
 function afterAdd(){const n=nStu();
@@ -359,17 +372,17 @@ function finishBuild(auto){if(nStu()<3){msg('Add at least 3 events before you fi
  if(!st.counted){st.counted=true;prog.builds++;save()}progLine();
  const need=st.lv===1?2:1,left=ALL?0:need-prog.builds,next=st.lv===1?'Make this':'Build the term';
  msg((auto?`That’s all ${CAP} events. `:'')+(left<=0?'Build counted. Press <b>Replay the story</b> to watch it form, or start over and build another.':`Build counted. Finish ${left} more to unlock <b>${next}</b>.`)+(left===0&&prog.builds===need&&!ALL?` <b>${next}</b> is unlocked.`:''),'ok')}
-$$('#evPanel .ev').forEach(b=>b.addEventListener('click',()=>{if(st.eOpen)return;const sp={t:b.dataset.t,r:+b.dataset.r||undefined,a:+b.dataset.a||undefined};if(b.dataset.k)sp.kind=b.dataset.k;if(sp.t==='erode'&&st.mode!=='chal')openErode();else add(sp)}));
+$$('#evPanel .ev').forEach(b=>b.addEventListener('click',()=>{if(st.eOpen||st.pick)return;const sp={t:b.dataset.t,r:+b.dataset.r||undefined,a:+b.dataset.a||undefined};if(sp.t==='erode'&&st.mode!=='chal')openErode();else if(st.lv>1&&(sp.t==='fault'||sp.t==='fold'))openPick(sp.t);else add(sp)}));
 /* erosion depth slider with live preview */
-function eMax(){const p=st.H[st.H.length-1].after;let m=1e9;for(let x=0;x<=160;x+=2)m=Math.min(m,p[Math.round((x+120)/.5)]);return Math.max(0,Math.floor((m-6)*2)/2)}
-function ePreview(lo){const d=+$('#eDepth').value;if(st.eOpen==='on')st.H.pop();G.commit(st.H,{t:'erode',d});st.eOpen='on';render(cvM,st.H,st.H.length,lo)}
+function eMax(){const p=st.H[st.H.length-1].after;let m=-1e9;for(let x=0;x<=160;x+=2)m=Math.max(m,p[Math.round((x+120)/.5)]);return Math.max(1,Math.floor((m-8)*2)/2)}
+function ePreview(lo){const top=+$('#eDepth').value;if(st.eOpen==='on')st.H.pop();G.commit(st.H,{t:'erode',top});st.eOpen='on';render(cvM,st.H,st.H.length,lo)}
 function openErode(){const rs=G.rules(st.H,CAP).erode;if(!rs.ok){msg(esc(rs.why),'no');return}
- const r=$('#eDepth');r.max=Math.min(20,eMax());r.value=Math.min(2,+r.max);st.eOpen='open';$('#erodeBox').hidden=false;$('#evPanel').style.display='none';msg('Choose how much rock erosion wears away, then press <b>Erode this much</b>.','tip');ePreview(false);r.focus()}
+ const r=$('#eDepth');r.max=Math.min(45,eMax());r.value=Math.min(3,+r.max);st.eOpen='open';$('#erodeBox').hidden=false;$('#evPanel').style.display='none';msg('Choose how much rock erosion wears away, then press <b>Erode this much</b>.','tip');ePreview(false);r.focus()}
 function closeErode(){if(st.eOpen==='on')st.H.pop();st.eOpen=false;$('#erodeBox').hidden=true;$('#evPanel').style.display=''}
 $('#eDepth').addEventListener('input',()=>ePreview(true));$('#eDepth').addEventListener('change',()=>ePreview(false));
 $('#eCancel').addEventListener('click',()=>{closeErode();msg('Erosion cancelled.','tip');refresh()});
-$('#eGo').addEventListener('click',()=>{const d=+$('#eDepth').value;closeErode();add({t:'erode',d})});
-$('#undo').addEventListener('click',()=>{if(st.H.length<=1)return;const e=st.H.pop();if(e&&e.L)st.pool.unshift(e.L);msg(e?'Undone.':'','tip');refresh()});
+$('#eGo').addEventListener('click',()=>{const top=+$('#eDepth').value;closeErode();add({t:'erode',top})});
+$('#undo').addEventListener('click',()=>{if(st.H.length<=1)return;st.arrows=null;const e=st.H.pop();if(e&&e.L)st.pool.unshift(e.L);msg(e?'Undone.':'','tip');refresh()});
 $('#reset').addEventListener('click',()=>{fresh(st.tgt?st.tgt.map(e=>e.L):[]);msg(st.mode==='chal'?'Start again from the bottom.':'Fresh start.','tip');refresh()});
 $('#finish').addEventListener('click',()=>finishBuild(false));
 $('#chalBtn').addEventListener('click',()=>setMode('chal'));$('#chalBack').addEventListener('click',()=>setMode('build'));
@@ -409,7 +422,7 @@ function hint(){const T=st.tgtSpecs,Hs=st.H.map(e=>e.sp),tg=st.tgt,key=s=>s.t+(s
  if(e.t==='erode')return H1+'Find the wavy surface in the target. Rock was worn away before the next layer was laid on it.';
  if(e.t==='tilt')return H1+'Some layers in the target are tilted. Tilting came after the tilted layers formed. Which way do they dip?';
  if(e.t==='fold')return H1+(st.lv>1?'Some layers in the target are bent. Is it an arch (anticline) or a trough (syncline)? Folding came after the bent layers formed.':'Some layers in the target are bent. Folding came after the bent layers formed.');
- if(e.t==='fault')return H1+(st.lv>1?'Find the fault in the target. Did the hanging wall move down (normal) or up (reverse)? It came after every layer it offsets.':'Find the fault in the target. It came after every layer it offsets.');
+ if(e.t==='fault')return H1+(st.lv>1?'Find the fault in the target. Did the hanging wall slide down or get pushed up? Which forces do that? The fault came after every layer it offsets.':'Find the fault in the target. It came after every layer it offsets.');
  if(e.t==='sill')return H1+`Find ${me} in the target: a sheet between layers, baked above and below. It intruded after the layer above it.`;
  return H1+`Which units does ${me} cut in the target? It intruded after all of them (cross-cutting relationships).`}
 $('#check').addEventListener('click',()=>{if(!nStu()){msg('Build something first.','no');return}
@@ -424,9 +437,9 @@ function drawTask(){const T=LV.tasks,t=T[st.task],box=$('#taskBox');
  box.querySelectorAll('[data-task]').forEach(b=>b.addEventListener('click',()=>{st.task=+b.dataset.task;startTask()}))}
 function startTask(){fresh();st.tried=false;drawTask();msg('Use the event buttons to build it, then press <b>Check my build</b>. There is more than one right way.','tip');refresh()}
 $('#checkW').addEventListener('click',()=>{const t=LV.tasks[st.task];if(!nStu()){msg('Build something first.','no');return}
- if(st.H.some((_,k)=>k>0&&t.chk(st.H.slice(0,k+1),G.analyze(st.H,k+1)))){const nw=!prog.words.includes(t.id);if(nw)prog.words.push(t.id);save();progLine();drawTask();
-  const nx=LV.tasks.findIndex(x=>!prog.words.includes(x.id)),nextPart=st.lv===1?'Put it in order':'Name the rocks';
-  msg(`<b>Yes, that is ${esc(t.term)}.</b> Press Replay to watch it form.`+(nw&&prog.words.length===LV.wordsToUnlock&&!ALL?` <b>${nextPart}</b> is unlocked.`:'')+(nx>=0?` <button class="pri" id="nextT" style="margin-top:8px;display:block">Next term</button>`:' You built every term.'),'ok');
+ const kk=st.H.findIndex((_,k)=>k>0&&t.chk(st.H.slice(0,k+1),G.analyze(st.H,k+1)));if(kk>0){const nw=!prog.words.includes(t.id);if(nw)prog.words.push(t.id);save();progLine();drawTask();
+  const nx=LV.tasks.findIndex(x=>!prog.words.includes(x.id)),nextPart='Put it in order';
+  msg(`<b>Yes, that is ${esc(t.term)}.</b> Press Replay to watch it form.`+(t.min&&kk>t.min?`<div class="clue" style="margin-top:6px">Did you know? This can be built in just ${t.min} event${t.min>1?'s':''}.</div>`:'')+(nw&&prog.words.length===LV.wordsToUnlock&&!ALL?` <b>${nextPart}</b> is unlocked.`:'')+(nx>=0?` <button class="pri" id="nextT" style="margin-top:8px;display:block">Next term</button>`:' You built every term.'),'ok');
   const b=$('#nextT');if(b)b.addEventListener('click',()=>{st.task=nx;startTask()})}
  else{msg(st.tried?`<b>Not yet.</b> ${esc(t.miss)}`:'<b>Not yet.</b> Look at your cross-section again and think about what this term means. Check again for a hint.','no');st.tried=true}});
 
@@ -492,11 +505,11 @@ function checkOrder(){const o=st.ord,seq=o.items.map(c=>c.i),tg=G.grid(o.T),firs
  else msg((okOrder?'<b>The order is right.</b> ':`<b>The order is not right yet.</b> ${pre?`Cards 1–${pre} are in place; look again at card ${pre+1}.`:'Start with card 1: which unit is the oldest?'} `)+`Reasons: ${nr} of ${all} correct.`+(okOrder&&missed?` ${missed===1?'One pair':missed+' pairs'} of neighboring cards can’t be told apart. Link them with “Can’t tell”.`:'')+(first?' (The first-check streak starts over.)':''),'no')}
 
 /* levels and modes */
-function setLevel(lv,quiet){if(lv===2&&!ALL&&!l1done()&&!quiet){msg('Level 2 unlocks when every Level 1 part is done and you solve “Put it in order” on the first check twice in a row.','no');return}
+function setLevel(lv,quiet){if(st.pick)closePick();if(lv===2&&!ALL&&!l1done()&&!quiet){msg('Level 2 unlocks when every Level 1 part is done and you solve “Put it in order” on the first check twice in a row.','no');return}
  if(st.eOpen)closeErode();st.lv=lv;LV=G.LEVELS[lv];prog=PROG[lv];CAP=LV.cap;G.opts.l2=lv>1;
  $$('[data-l1]').forEach(s=>s.textContent=lv>1?s.dataset.l2:s.dataset.l1);$$('.capn').forEach(s=>s.textContent=CAP);
  if(!quiet)setMode('build')}
-function setMode(m){if(st.eOpen)closeErode();if(locked(m)){msg({chal:'Finish 2 builds in Build to unlock this part.',words:st.lv===1?'Rebuild a target in “Make this” to unlock this part.':'Finish one build or one challenge in Build to unlock this part.',names:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`,order:st.lv===1?`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`:'Name the rocks in 2 cross-sections to unlock this part.'}[m],'no');return}
+function setMode(m){if(st.eOpen)closeErode();if(st.pick)closePick();if(locked(m)){msg({chal:'Finish 2 builds in Build to unlock this part.',words:st.lv===1?'Rebuild a target in “Make this” to unlock this part.':'Finish one build or one challenge in Build to unlock this part.',names:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`,order:`Build ${LV.wordsToUnlock} terms in “Build the term” to unlock this part.`}[m],'no');return}
  st.anim++;st.mode=m;document.body.className='m-'+(m==='names'?'order':m);if(m!=='order')lockReplay(false);
  $('#tgtWrap').hidden=m!=='chal';$('#evPanel').hidden=m==='order'||m==='names';$('#ordPanel').hidden=m!=='order';$('#namesPanel').hidden=m!=='names';$('#taskBox').hidden=m!=='words';$('#tl').hidden=m==='names';
  $('#myTitle').textContent=m==='order'||m==='names'?'The cross-section':'Your cross-section';$('#storyH').textContent=m==='chal'?'Your rebuild (0 = the starting basement)':'Your story (0 = the starting basement)';

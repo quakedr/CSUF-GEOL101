@@ -35,7 +35,15 @@ const TESTS={1:[
  ['ffold',[{t:'dep',r:4},{t:'dep',r:2},{t:'fold',kind:'a'},{t:'fault',kind:'n',dir:1,x0:90},{t:'erode'}],true],['ffold',[{t:'dep',r:4},{t:'dep',r:2},{t:'fault',kind:'n',dir:1,x0:90},{t:'erode'}],false],
  ['ffoldi',[{t:'dep',r:4},{t:'dep',r:2},{t:'fold',kind:'s'},{t:'fault',kind:'r',dir:1,x0:50},{t:'dike'},{t:'erode',d:0}],true],['ffoldi',[{t:'dep',r:4},{t:'dep',r:2},{t:'fold',kind:'s'},{t:'dike'},{t:'fault',kind:'r',dir:1,x0:50},{t:'erode',d:0}],false],
  ['ashfd',[{t:'dep',r:2},{t:'ash'},{t:'dep',r:3},{t:'fold',kind:'s'},{t:'fault',kind:'r',dir:1,x0:50},{t:'dike',rv:14},{t:'erode',d:0}],true],['ashfd',[{t:'dep',r:2},{t:'ash'},{t:'dep',r:3},{t:'fold',kind:'s'},{t:'dike',rv:14},{t:'fault',kind:'r',dir:1,x0:50},{t:'erode',d:0}],false]]};
-const OPTS=lv=>{const v=a=>a[Math.floor(Math.random()*a.length)],o=[{t:'plut',h:2+Math.floor(Math.random()*6),xp:45+Math.random()*70,rv:v([7,12,13])},{t:'dep',r:2+Math.floor(Math.random()*4)},{t:'lava',xv:40+Math.random()*80,rv:v([9,16,17])},{t:'ash'},{t:'dike',rv:v([8,14,15])},{t:'tilt',a:18},{t:'tilt',a:-18},{t:'fold',kind:v(['a','s'])},{t:'fault',kind:v(['n','r']),dir:v([1,-1]),x0:60+Math.random()*40},{t:'erode',d:Math.random()*12},{t:'erode'}];
+/* a shortest build for every term: must pass and must use exactly the term's min events */
+const MINS={1:{ang:[{t:'dep',r:2},{t:'tilt',a:18},{t:'erode'},{t:'dep',r:3}],non:[{t:'dep',r:2}],dis:[{t:'dep',r:2},{t:'erode'},{t:'dep',r:3}],
+  dike2:[{t:'dep',r:2},{t:'dep',r:3},{t:'dike'}],incl:[{t:'plut'},{t:'erode'},{t:'dep',r:2}],fault:[{t:'fault',kind:'n',dir:1,x0:80},{t:'erode'},{t:'dep',r:2}],lava:[{t:'lava',xv:80},{t:'dep',r:2}]},
+ 2:{nf:[{t:'dep',r:2},{t:'fault',kind:'n',dir:1,x0:80}],rf:[{t:'dep',r:2},{t:'fault',kind:'r',dir:1,x0:80}],
+  anti:[{t:'dep',r:2},{t:'fold',kind:'a'},{t:'erode',top:12}],syn:[{t:'dep',r:2},{t:'fold',kind:'s'},{t:'erode',top:15}],
+  sill:[{t:'dep',r:2},{t:'sill'}],lavasill:[{t:'dep',r:2},{t:'sill'},{t:'lava',xv:60}],marble:[{t:'dep',r:4},{t:'dike'}],
+  ffold:[{t:'dep',r:2},{t:'fold',kind:'a'},{t:'fault',kind:'n',dir:1,x0:90}],ffoldi:[{t:'dep',r:2},{t:'fold',kind:'s'},{t:'fault',kind:'r',dir:1,x0:50},{t:'dike'}],
+  ashfd:[{t:'ash'},{t:'fold',kind:'s'},{t:'fault',kind:'r',dir:1,x0:50},{t:'dike'}]}};
+const OPTS=lv=>{const v=a=>a[Math.floor(Math.random()*a.length)],o=[{t:'plut',h:2+Math.floor(Math.random()*6),xp:45+Math.random()*70,rv:v([7,12,13])},{t:'dep',r:2+Math.floor(Math.random()*4)},{t:'lava',xv:40+Math.random()*80,rv:v([9,16,17])},{t:'ash'},{t:'dike',rv:v([8,14,15])},{t:'tilt',a:18},{t:'tilt',a:-18},{t:'fold',kind:v(['a','s'])},{t:'fault',kind:v(['n','r']),dir:v([1,-1]),x0:60+Math.random()*40},{t:'erode',d:Math.random()*12},{t:'erode',top:Math.random()*20},{t:'erode'}];
  if(lv>1)o.push({t:'sill',rv:v([8,14,15])});return o};
 for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.cap;G.opts.l2=lv>1;
  V.chal.forEach((c,i)=>{const name=`L${lv} Make this ${i}`,H=mk(c,cap,name);count++;if(c.length-1>cap)bad(name,'too many events');
@@ -47,6 +55,7 @@ for(const lv of Object.keys(G.LEVELS).map(Number)){const V=G.LEVELS[lv],cap=V.ca
  const T=Object.fromEntries(V.tasks.map(t=>[t.id,t]));
  for(const[id,sp,exp]of TESTS[lv]||[]){if(!T[id]){bad('L'+lv,'no term',id);continue}const H=mk(sp,cap,`L${lv} term ${id}`);if(anyStep(T[id],H)!==exp)bad(`L${lv} term`,id,JSON.stringify(sp),'expected',exp)}
  for(const t of V.tasks)if(!(TESTS[lv]||[]).some(x=>x[0]===t.id&&x[2]))bad(`L${lv} term ${t.id} has no passing test`);
+ for(const t of V.tasks){const sp=(MINS[lv]||{})[t.id];if(!sp){bad(`L${lv} term ${t.id} has no shortest build`);continue}if(sp.length!==t.min)bad(`L${lv} term ${t.id}: shortest build has ${sp.length} events, min says ${t.min}`);const H=mk(sp,cap,`L${lv} shortest ${t.id}`);if(!anyStep(t,H))bad(`L${lv} term ${t.id}: shortest build does not pass`)}
  for(let r=0;r<300;r++){const H=[];let li=0;G.commit(H,{t:'base',r:lv>1&&Math.random()<.5?11:6},'Z');
   for(let s=0;s<cap;s++){const rs=G.rules(H,cap),o=OPTS(lv).filter(x=>rs[G.keyOf(x)].ok);if(!o.length){bad(`L${lv} random build stuck`,JSON.stringify(H.map(h=>h.sp)));break}
    const x=o[Math.floor(Math.random()*o.length)];try{G.commit(H,x,G.ROCKEV.includes(x.t)?L[li++]:undefined);G.describe(H,H.length-1,G.analyze(H,H.length),null)}catch(e){bad('crash',e.message,JSON.stringify(H.map(h=>h.sp)));break}}

@@ -93,7 +93,7 @@ function commit(H,sp,L){
  else if(sp.t==='ash'){e.rock=10;e.after=prev.map((v,i)=>v+ashTh(X0+i*DX))}
  else if(sp.t==='lava'){e.rock=sp.rv||9;e.xv=sp.xv??104;const a=new Float32Array(NS);for(let i=0;i<NS;i++)a[i]=prev[i]+lavaTh(e,X0+i*DX);e.after=a}
  else if(sp.t==='erode'){const nE=H.filter(h=>h.t==='erode').length,le=lastErode(H),since=H.slice(le+1);
-  const set=sp.d!=null;let L0=set?vis(prev,'min')-sp.d:since.some(h=>h.t==='tilt'||h.t==='fold'||h.t==='fault')?vis(prev,'min')-3:vis(prev,'min')-5;
+  const set=sp.d!=null||sp.top!=null;let L0=sp.top!=null?vis(prev,'max')-sp.top:sp.d!=null?vis(prev,'min')-sp.d:since.some(h=>h.t==='tilt'||h.t==='fold'||h.t==='fault')?vis(prev,'min')-3:vis(prev,'min')-5;
   const intr=H.map((h,i)=>i>le&&(h.t==='dike'||h.t==='plut'||h.t==='sill')?i:-1).filter(i=>i>=0);
   if(intr.length&&!set){const A=analyze(H,k);let top=-1e9;for(let j=0;j<90;j++)for(let i=0;i<160;i++)if(intr.includes(A.E[j*160+i]))top=Math.max(top,VH-(j+.5));if(top>-1e9)L0=Math.min(L0,top-2.5)}
   L0=Math.max(L0,5);const ph=1.1+nE*2.3;e.surf=new Float32Array(NS);
